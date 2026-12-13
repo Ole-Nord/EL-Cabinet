@@ -21,7 +21,8 @@ export function byId(project: Project, id: Uuid | undefined): Device | undefined
 }
 
 export function children(project: Project, parentId: Uuid | undefined, panelNo: number): Device[] {
-  return project.devices.filter((d) => d.panelNo === panelNo && (d.parentId ?? undefined) === parentId);
+  // Roots (fed by the panel input) exclude devices placed on the diagram but not connected.
+  return project.devices.filter((d) => d.panelNo === panelNo && (d.parentId ?? undefined) === parentId && !(parentId === undefined && d.detached));
 }
 
 /** Ancestors from the nearest up to the root. */
@@ -59,6 +60,8 @@ export function chainOrder(project: Project, panelNo: number): Device[] {
     }
   };
   visit(undefined);
+  // not connected devices (R14) and their branches come after the connected chain
+  for (const d of panelDevices(project, panelNo)) if (d.detached && !d.parentId && !out.includes(d)) { out.push(d); visit(d.id); }
   // devices whose parent is missing (broken link) still get listed
   for (const d of panelDevices(project, panelNo)) if (!out.includes(d)) out.push(d);
   return out;
@@ -105,10 +108,25 @@ export function mainDevice(project: Project, panelNo: number): Device | undefine
   const order = chainOrder(project, panelNo);
   return (
     order.find((d) => d.functionClass === 'switchDisconnector') ??
-    order.find((d) => (d.functionClass === 'mcb' || d.functionClass === 'loadSwitch') && !d.parentId)
+    order.find((d) => (d.functionClass === 'mcb' || d.functionClass === 'loadSwitch') && !d.parentId && !d.detached)
   );
 }
 
 export function cableOf(project: Project, group: Group) {
   return group.cableId ? project.cables.find((c) => c.id === group.cableId) : undefined;
+}
+
+/** Device ids of a device and everything below it. */
+export function subtree(project: Project, id: Uuid): Uuid[] {
+  const out = [id];
+  for (let i = 0; i < out.length; i++) for (const d of project.devices) if (d.parentId === out[i]) out.push(d.id);
+  return out;
+}
+
+/** Devices that may feed `id`: same panel, not the device itself or anything below it. */
+export function possibleParents(project: Project, id: Uuid): Device[] {
+  const dev = byId(project, id);
+  if (!dev) return [];
+  const below = new Set(subtree(project, id));
+  return chainOrder(project, dev.panelNo).filter((d) => !below.has(d.id));
 }

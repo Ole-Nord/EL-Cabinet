@@ -1,5 +1,6 @@
 <script lang="ts">
   import { resetDiagram } from '../../schema/layout';
+  import Palette from './Palette.svelte';
   import { onDestroy } from 'svelte';
   import { t } from '../../i18n/i18n.svelte';
   import type { Project } from '../../model/types';
@@ -58,7 +59,8 @@
       <p class="small muted">{t('diagram.symbolsNote')} {t('diagram.dragHint')}</p>
       <button class="ghost small-btn" onclick={() => { resetDiagram(editor.project, editor.panelNo); editor.changed(); }}>{t('diagram.autoLayout')}</button>
     </div>
-    <div class="split">
+    <div class="split3">
+      <Palette {editor} />
       <Diagram {editor} />
       <Inspector {editor} />
     </div>
@@ -79,6 +81,6 @@
   .pill { display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 9px; color: #fff; font-size: .75rem; margin-left: 4px; }
   .err { background: #b3261e; }
   .wrn { background: #9a5b00; }
-  .split { display: grid; gap: 10px; }
-  @media (min-width: 1000px) { .split { grid-template-columns: minmax(0, 1fr) 340px; } }
+  .split3 { display: grid; gap: 10px; }
+  @media (min-width: 1000px) { .split3 { grid-template-columns: 200px minmax(0, 1fr) 320px; align-items: start; } }
 </style>

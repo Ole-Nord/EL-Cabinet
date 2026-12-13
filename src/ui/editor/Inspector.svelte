@@ -7,8 +7,8 @@
   import { i18n, t, tk } from '../../i18n/i18n.svelte';
   import type { Curve, DeviceParams, GroupPhase, GroupPurpose, Poles, RcdType } from '../../model/types';
   import { groupCurrent, round1 } from '../../schema/calc';
-  import { allowedNext } from '../../schema/edit';
-  import { byId, cableOf, groupDevice, params } from '../../schema/topology';
+  import { allowedNext, fitsPhases, setParent } from '../../schema/edit';
+  import { byId, cableOf, groupDevice, params, possibleParents } from '../../schema/topology';
   import type { Editor } from './editor.svelte';
   import { num, shortParams } from './format';
 
@@ -23,7 +23,11 @@
   const effective = $derived(device ? params(device, catalog.items) : {});
   let seriesFilter = $state<string>('');
   const options = $derived(
-    device ? catalog.items.filter((i) => i.functionClass === device.functionClass && (!seriesFilter || i.series === seriesFilter)) : [],
+    device
+      ? catalog.items.filter(
+          (i) => i.functionClass === device.functionClass && (!seriesFilter || i.series === seriesFilter) && (fitsPhases(i.params.poles, project.phases) || i.id === device.catalogRef),
+        )
+      : [],
   );
   const enclosures = $derived(catalog.items.filter((i) => i.functionClass === 'enclosure'));
   const mine = $derived(
@@ -35,7 +39,16 @@
 
   const PURPOSES: GroupPurpose[] = ['lighting', 'sockets', 'kitchen', 'stove', 'washer', 'bathroom', 'boiler', 'wet', 'outdoor', 'other'];
   const PHASES: GroupPhase[] = ['L1', 'L2', 'L3', '3ph'];
-  const POLES: Poles[] = ['1P', '1P+N', '2P', '3P', '3P+N', '4P'];
+  const ALL_POLES: Poles[] = ['1P', '1P+N', '2P', '3P', '3P+N', '4P'];
+  const POLES = $derived(ALL_POLES.filter((p) => fitsPhases(p, project.phases) || p === effective.poles));
+  const parents = $derived(device ? possibleParents(project, device.id) : []);
+  const feedValue = $derived(device ? (device.parentId ?? (device.detached ? 'none' : 'input')) : 'input');
+  const groupOfDevice = $derived(device ? project.groups.find((g) => g.protectionIds.includes(device.id)) : undefined);
+  function feed(v: string) {
+    if (!device) return;
+    setParent(project, device.id, v as 'input' | 'none');
+    editor.changed();
+  }
 
   /** Which parameters make sense for a function class. */
   function fields(fc: string): (keyof DeviceParams)[] {
@@ -118,6 +131,14 @@
       {#if !item?.verified}· <span class="warn-text">{t('dev.unverified')}</span>{/if}
     </p>
     <div class="form">
+      <label>{t('dev.label')}<input value={device.label ?? ''} placeholder={groupOfDevice?.name || t('dev.labelHint')} oninput={(e) => { const v = e.currentTarget.value; if (v) device.label = v; else delete device.label; editor.changed(); }} /></label>
+      <label>{t('dev.feed')}
+        <select value={feedValue} onchange={(e) => feed(e.currentTarget.value)}>
+          <option value="input">{t('dev.feedInput')}</option>
+          {#each parents as p (p.id)}<option value={p.id}>{editor.designations.get(p.id) ?? ''} {tk(`fc.${p.functionClass}`)}{p.label ? ` · ${p.label}` : ''}</option>{/each}
+          <option value="none">{t('dev.feedNone')}</option>
+        </select>
+      </label>
       <div class="grid2">
         <label>{t('dev.series')}
           <select bind:value={seriesFilter}>

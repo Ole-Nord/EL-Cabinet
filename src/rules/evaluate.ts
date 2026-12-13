@@ -18,13 +18,14 @@ import {
   RESIDUAL,
 } from '../schema/topology';
 import rulesFile from './rules.json';
+import { isThreePhase } from '../schema/edit';
 
-// Rules R1–R11 (B6). Rules are data (rules.json: level, on/off, parameters);
+// Rules R1–R11, R14–R16 (B6). Rules are data (rules.json: level, on/off, parameters);
 // the checks below read them. Nothing here blocks the user: an error and a
 // warning differ only in colour and sort order.
 
 export type Level = 'error' | 'warning';
-export type RuleId = 'R1' | 'R2' | 'R3' | 'R4' | 'R5' | 'R6' | 'R7' | 'R8' | 'R9' | 'R10' | 'R11';
+export type RuleId = 'R1' | 'R2' | 'R3' | 'R4' | 'R5' | 'R6' | 'R7' | 'R8' | 'R9' | 'R10' | 'R11' | 'R14' | 'R15' | 'R16';
 
 export interface RuleDef {
   id: RuleId;
@@ -185,6 +186,28 @@ export function evaluate(project: Project, catalog: CatalogItem[], rules: RuleDe
       const d = project.devices.find((x) => x.id === id);
       add('R11', { panelNo: d?.panelNo ?? 1, deviceId: id, params: { designation: des, count: ids.length } });
     }
+  }
+
+  const name = (id: Uuid) => designations.get(id) ?? '?';
+  const groupDeviceIds = new Set(project.groups.flatMap((g) => g.protectionIds));
+  for (const d of project.devices) {
+    // R14: not connected — dropped on empty space, disconnected, or its feeder is gone
+    const parent = d.parentId ? project.devices.find((x) => x.id === d.parentId) : undefined;
+    if (d.detached || (d.parentId && !parent))
+      add('R14', { panelNo: d.panelNo, deviceId: d.id, params: { device: name(d.id) } });
+
+    // R15: untypical order (B5). Input devices (meter, main switch, fuse) under an RCD,
+    // a group breaker or an SPD; anything fed from an SPD or from a group breaker.
+    if (parent) {
+      const inputClass = ['meter', 'switchDisconnector', 'loadSwitch', 'fuse'].includes(d.functionClass);
+      const parentIsBranch = parent.functionClass === 'rcd' || parent.functionClass === 'rcbo' || groupDeviceIds.has(parent.id);
+      if ((inputClass && parentIsBranch) || parent.functionClass === 'spd' || groupDeviceIds.has(parent.id))
+        add('R15', { panelNo: d.panelNo, deviceId: d.id, params: { device: name(d.id), parent: name(parent.id) } });
+    }
+
+    // R16: three-phase device in a single-phase project
+    if (project.phases === 1 && isThreePhase(params(d, catalog).poles))
+      add('R16', { panelNo: d.panelNo, deviceId: d.id, params: { device: name(d.id), poles: params(d, catalog).poles ?? '' } });
   }
 
   return out.sort((a, b) => (a.level === b.level ? 0 : a.level === 'error' ? -1 : 1));

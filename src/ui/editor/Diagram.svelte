@@ -5,6 +5,7 @@
   import { cableOf, params } from '../../schema/topology';
   import { catalog } from '../../catalog/catalogStore.svelte';
   import type { Editor } from './editor.svelte';
+  import type { AddKind } from '../../schema/edit';
   import { shortParams } from './format';
   import Symbol from './Symbol.svelte';
 
@@ -49,7 +50,8 @@
     }
   }
   function up() {
-    justDragged = !!drag?.moved;
+    if (!drag) return;
+    justDragged = drag.moved;
     if (drag?.moved) editor.changed();
     drag = undefined;
     dragging = false;
@@ -60,13 +62,63 @@
     editor.selection = s;
   }
 
+  // Palette drop (PC): onto a device = fed from it, onto empty space = not connected (R14).
+  let svgEl: SVGSVGElement | undefined = $state();
+  const svgPoint = (e: { clientX: number; clientY: number }) => {
+    const r = svgEl!.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  };
+  const deviceAt = (e: { clientX: number; clientY: number }) =>
+    (document.elementFromPoint(e.clientX, e.clientY)?.closest('g.dev') as SVGGElement | null)?.dataset.id;
+  function onDragOver(e: DragEvent) {
+    if (e.dataTransfer?.types.includes('application/x-panel-kind')) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; }
+  }
+  function onDrop(e: DragEvent) {
+    const kind = e.dataTransfer?.getData('application/x-panel-kind');
+    if (!kind) return;
+    e.preventDefault();
+    const target = deviceAt(e);
+    const pt = svgPoint(e);
+    editor.place(kind as AddKind, target, target ? undefined : { x: snap(pt.x), y: snap(pt.y) });
+  }
+
+  // Wiring (PC): drag from a device's output port (bottom) to another device's input.
+  let wire = $state<{ from: string; x1: number; y1: number; x2: number; y2: number } | undefined>();
+  function startWire(e: PointerEvent, from: string, x: number, y: number) {
+    if (e.pointerType === 'touch' || e.button !== 0) return;
+    e.stopPropagation();
+    (e.currentTarget as Element).setPointerCapture(e.pointerId);
+    wire = { from, x1: x, y1: y, x2: x, y2: y };
+  }
+  function moveWire(e: PointerEvent) {
+    if (!wire) return;
+    const pt = svgPoint(e);
+    wire.x2 = pt.x;
+    wire.y2 = pt.y;
+  }
+  function endWire(e: PointerEvent) {
+    if (!wire) return;
+    e.stopPropagation();
+    const to = deviceAt(e);
+    const from = wire.from;
+    wire = undefined;
+    justDragged = true; // the click that follows is not a selection
+    if (to && to !== from) {
+      if (editor.connect(from, to)) editor.selection = { kind: 'device', id: to };
+      else wireError = true;
+      setTimeout(() => (wireError = false), 1600);
+    }
+  }
+  let wireError = $state(false);
+
   function clip(s: string, n: number) {
     return s.length > n ? s.slice(0, n - 1) + '…' : s;
   }
 </script>
 
-<div class="diagram-wrap">
-  <svg width={layout.width} height={layout.height} viewBox="0 0 {layout.width} {layout.height}" role="img" aria-label={t('tab.diagram')} class:dragging>
+<div class="diagram-wrap" ondragover={onDragOver} ondrop={onDrop} role="application">
+  {#if wireError}<p class="wire-err">{t('diagram.wireError')}</p>{/if}
+  <svg bind:this={svgEl} width={layout.width} height={layout.height} viewBox="0 0 {layout.width} {layout.height}" role="img" aria-label={t('tab.diagram')} class:dragging>
     <defs>
       <pattern id="grid" width={GRID} height={GRID} patternUnits="userSpaceOnUse"><circle cx="0" cy="0" r="0.7" class="gdot" /></pattern>
     </defs>
@@ -118,6 +170,8 @@
       {@const p = params(n.device, catalog.items)}
       {@const level = editor.levelFor(n.device.id)}
       <g
+        data-id={n.device.id}
+        class:detached={!!n.device.detached}
         class="hit dev"
         class:selected={sel?.kind === 'device' && sel.id === n.device.id}
         class:error={level === 'error'}
@@ -134,7 +188,21 @@
         <Symbol fc={n.device.functionClass} x={n.x} y={n.y} />
         <text x={n.x + 18} y={n.y - 8} class="t-des">{editor.designations.get(n.device.id) ?? ''}</text>
         <text x={n.x + 18} y={n.y + 6} class="t-small">{shortParams(n.device.functionClass, p)}</text>
+        {#if n.device.label}<text x={n.x + 18} y={n.y + 19} class="t-label">{clip(n.device.label, 20)}</text>{/if}
         {#if level}<circle cx={n.x - 16} cy={n.y - 20} r="5" class="badge" />{/if}
+        <circle cx={n.x} cy={n.y - 26} r="3.5" class="port in" />
+        <circle
+          cx={n.x}
+          cy={n.y + 26}
+          r="4.5"
+          class="port out"
+          role="button"
+          tabindex="-1"
+          aria-label={t('diagram.wireHint')}
+          onpointerdown={(e) => startWire(e, n.device.id, n.x, n.y + 26)}
+          onpointermove={moveWire}
+          onpointerup={endWire}
+        ><title>{t('diagram.wireHint')}</title></circle>
       </g>
     {/each}
 
@@ -168,6 +236,7 @@
         {#if level}<circle cx={g.x + COL_W / 2 - 12} cy={g.y + 18} r="5" class="badge" />{/if}
       </g>
     {/each}
+    {#if wire}<line x1={wire.x1} y1={wire.y1} x2={wire.x2} y2={wire.y2} class="wire-draft" />{/if}
   </svg>
 </div>
 
@@ -187,6 +256,16 @@
   .selected .halo, .selected .box { stroke: #1f4e79; stroke-width: 2; fill: #e7eef6; }
   .badge { fill: #9a5b00; }
   .gdot { fill: #c9d0d8; }
+  .t-label { font-size: 10.5px; font-style: italic; fill: #3d4a57; font-family: system-ui, sans-serif; }
+  .port { fill: #fff; stroke: #8a96a3; stroke-width: 1.2; opacity: 0; transition: opacity 0.1s; }
+  .port.out { cursor: crosshair; }
+  .hit:hover .port, .selected .port, .detached .port { opacity: 1; }
+  .detached { opacity: 0.55; }
+  .detached .halo { stroke: #8a96a3; stroke-dasharray: 3 2; }
+  .wire-draft { stroke: #1f4e79; stroke-width: 1.6; stroke-dasharray: 4 3; pointer-events: none; }
+  .diagram-wrap { position: relative; }
+  .wire-err { position: sticky; top: 0; left: 0; margin: 0; padding: 4px 8px; background: #fde8e7; color: #b3261e; font-size: 13px; z-index: 1; }
+  @media (hover: none) { .port { display: none; } }
   .grid { pointer-events: none; }
   .dev, .grp { cursor: grab; }
   .dragging .dev, .dragging .grp { cursor: grabbing; }
