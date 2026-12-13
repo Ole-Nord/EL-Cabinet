@@ -208,9 +208,9 @@
   "rule.R6": "Circuit {group}: TT system needs RCD protection",
   "rule.R7": "{device}: Icn {icn} kA is below the short-circuit current {isc} kA",
   "rule.R7.unknown": "{device}: breaking capacity Icn is not set",
-  "rule.R8": "Phase imbalance {imbalance} % (L1 {l1}, L2 {l2}, L3 {l3} kW)",
-  "rule.R9.power": "Panel load {load} kW exceeds allowed power {allowed} kW",
-  "rule.R9.main": "{device}: current {current} A exceeds main device rating {inA} A",
+  "rule.R8": "Phase imbalance {imbalance} % (L1 {l1}, L2 {l2}, L3 {l3} kW, calculated) — hint",
+  "rule.R9.power": "Calculated panel load {load} kW (installed {installed} kW × demand {k}) exceeds allowed power {allowed} kW",
+  "rule.R9.main": "{device}: calculated current {current} A (demand {k}) exceeds main device rating {inA} A",
   "rule.R10": "Enclosure {fill} % full ({used} of {capacity} modules), spare below 20 %",
   "rule.R11": "Designation {designation} is used {count} times",
   "add.rcdInput": "Input RCD (in series)",
@@ -326,5 +326,9 @@
   "marking.code": "Code",
   "sample.create": "From a sample…",
   "sample.apartment": "Apartment (sample)",
-  "sample.house": "House (sample)"
+  "sample.house": "House (sample)",
+  "rule.R8.hint": "Phase imbalance {imbalance} % (L1 {l1}, L2 {l2}, L3 {l3} kW). Hint: move group {group} from {from} to {to}, it becomes {after} %",
+  "panel.demand": "Demand factor",
+  "panel.demandHint": "0…1, empty = {k} (from memory, check). Applies to this panel's groups, not feeders.",
+  "panel.loadBoth": "Panel load: installed {installed} kW, calculated {demand} kW (demand {k})"
 }

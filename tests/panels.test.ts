@@ -108,7 +108,7 @@ describe('panels: add, move, remove', () => {
     const g = addGroup(p, 2, undefined, false, BASE_CATALOG);
     g.loadKW = 1.5;
     syncFeeders(p);
-    expect(feederGroup(p, 2)!.loadKW).toBe(1.5);
+    expect(feederGroup(p, 2)!.loadKW).toBe(1.05); // 1.5 kW × default demand factor 0.7
   });
 
   it('a new panel in a 3-phase project gets a 3P feeder, 5 cores, phase 3ф', () => {

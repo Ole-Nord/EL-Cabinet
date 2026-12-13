@@ -101,6 +101,8 @@ export interface Panel {
   allowedPowerKW?: number;
   /** Expected short-circuit current at the input, kA, for R7. Default 6 kA. */
   iscKA?: number;
+  /** Demand factor (коэффициент одновременности) for R9 and the feeder load, 0…1. Empty: default. */
+  demandFactor?: number;
 }
 
 export interface Group {
