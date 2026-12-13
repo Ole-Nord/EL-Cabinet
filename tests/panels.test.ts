@@ -35,7 +35,7 @@ describe('house fixture (A5): 3-phase TT, four panels', () => {
     const all = [...des(p).values()];
     expect(new Set(all).size).toBe(all.length);
     expect(desOf(p, 'd-1-meter')).toBe('1PI1');
-    expect(desOf(p, 'd-2-main')).toBe('2QS1');
+    expect(desOf(p, 'd-2-main')).toBe('2QF1'); // B25 input breaker
     expect(desOf(p, 'd-3-main')).toBe('3QS1');
     expect(desOf(p, 'd-4-g5')).toBe('4QFD1');
     expect(['c-1-g1', 'c-2-g8', 'c-2-g9'].map((id) => desOf(p, id))).toEqual(['W1-2', 'W2-3', 'W2-4']);
@@ -48,7 +48,8 @@ describe('house fixture (A5): 3-phase TT, four panels', () => {
     const gost = des(p);
     p.markingProfile = 'iec';
     const iec = des(p);
-    expect(iec.get('d-2-main')).toBe('2QB1');
+    expect(iec.get('d-2-main')).toBe('2FC1');
+    expect(iec.get('d-3-main')).toBe('3QB1');
     expect(iec.get('d-2-rcd1')).toBe('2FB1');
     expect(iec.get('d-2-spd')).toBe('2FA1');
     expect(iec.get('d-1-meter')).toBe('1PG1');
@@ -64,11 +65,11 @@ describe('house fixture (A5): 3-phase TT, four panels', () => {
   it('prefix schemes: 2QF1, +P2-QF1; no prefix repeats across panels (R11)', () => {
     const p = house();
     p.prefixScheme = 'iec';
-    expect(desOf(p, 'd-2-g1')).toBe('+P2-QF1');
+    expect(desOf(p, 'd-2-g1')).toBe('+P2-QF2');
     expect(desOf(p, 'c-2-g3')).toBe('+P2-W3');
     expect(desOf(p, 'c-2-g8')).toBe('W2-3');
     p.prefixScheme = 'none';
-    expect(desOf(p, 'd-2-g1')).toBe('QF1');
+    expect(desOf(p, 'd-2-g1')).toBe('QF2');
     expect(rule(p, 'R11').length).toBeGreaterThan(0);
   });
 
@@ -107,7 +108,7 @@ describe('panels: add, move, remove', () => {
     const g = addGroup(p, 2, undefined, false, BASE_CATALOG);
     g.loadKW = 1.5;
     syncFeeders(p);
-    expect(feederGroup(p, 2)!.loadKW).toBe(1.5);
+    expect(feederGroup(p, 2)!.loadKW).toBe(1.05); // 1.5 kW × default demand factor 0.7
   });
 
   it('a new panel in a 3-phase project gets a 3P feeder, 5 cores, phase 3ф', () => {
@@ -157,7 +158,7 @@ describe('custom profile and Latin-only marking (B7, B10)', () => {
     const p = house();
     p.markingProfile = 'custom';
     p.settings.customCodes = { mcb: 'AV', socket: 'Rz' };
-    expect(desOf(p, 'd-2-g1')).toBe('2AV1');
+    expect(desOf(p, 'd-2-main')).toBe('2AV1');
     expect(desOf(p, 'd-2-rcd1')).toBe('2QD1');
     expect(markingWarnings(p)).toEqual([]);
   });
@@ -172,6 +173,6 @@ describe('custom profile and Latin-only marking (B7, B10)', () => {
     const w = markingWarnings(p);
     expect(w.some((x) => x.kind === 'code' && x.ref === 'mcb')).toBe(true);
     expect(w.some((x) => x.kind === 'designation' && x.ref === 'd-3-main')).toBe(true);
-    expect(desOf(p, 'd-2-g1')).toBe('2АВ1');
+    expect(desOf(p, 'd-2-main')).toBe('2АВ1');
   });
 });

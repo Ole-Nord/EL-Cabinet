@@ -2,8 +2,8 @@ import { railFill } from '../schema/rails';
 import { findItem } from '../catalog/catalog';
 import type { CatalogItem } from '../catalog/types';
 import { DEFAULT_ISC_KA } from '../model/defaults';
-import type { GroupPurpose, Project, Uuid } from '../model/types';
-import { groupCurrent, panelLoadKW, phaseCurrentsA, phaseLoadsKW, round1 } from '../schema/calc';
+import type { Group, GroupPurpose, Project, Uuid } from '../model/types';
+import { demandFactor, groupCurrent, panelDemandKW, panelLoadKW, phaseCurrentsA, phaseLoadsKW, round1 } from '../schema/calc';
 import { projectDesignations } from '../schema/marking';
 import {
   ancestors,
@@ -142,28 +142,35 @@ export function evaluate(project: Project, catalog: CatalogItem[], rules: RuleDe
       }
     }
 
-    // R8: phase imbalance (3-phase)
+    // R8: phase imbalance (3-phase), with a hint which 1-phase group to move
     if (project.phases === 3) {
-      const loads = phaseLoadsKW(project, panelNo);
-      const v = [loads.L1, loads.L2, loads.L3];
-      const avg = (v[0]! + v[1]! + v[2]!) / 3;
-      const max = Math.max(...v);
-      const min = Math.min(...v);
+      const loads = phaseLoadsKW(project, panelNo, true);
       const limit = Number(def('R8')?.params?.maxImbalance ?? 0.2);
-      if (avg > 0 && (max - min) / avg > limit)
-        add('R8', { panelNo, params: { imbalance: Math.round(((max - min) / avg) * 100), l1: round1(loads.L1), l2: round1(loads.L2), l3: round1(loads.L3) } });
+      const imb = imbalance(loads);
+      if (imb > limit) {
+        const hint = balanceHint(project, panelNo, loads);
+        add('R8', {
+          panelNo,
+          ...(hint ? { deviceId: groupDevice(project, hint.group)?.id, groupNo: hint.group.groupNo, variant: 'hint' } : {}),
+          params: {
+            imbalance: Math.round(imb * 100), l1: round1(loads.L1), l2: round1(loads.L2), l3: round1(loads.L3),
+            ...(hint ? { group: hint.group.groupNo, from: hint.from, to: hint.to, after: Math.round(hint.after * 100) } : {}),
+          },
+        });
+      }
     }
 
-    // R9: panel load vs allowed power and main switch
-    const total = panelLoadKW(project, panelNo);
+    // R9: calculated panel load (demand factor) vs allowed power and main device
+    const k = demandFactor(project, panelNo);
+    const total = panelDemandKW(project, panelNo);
     if (panel.allowedPowerKW !== undefined && total > panel.allowedPowerKW)
-      add('R9', { panelNo, variant: 'power', params: { load: round1(total), allowed: panel.allowedPowerKW } });
+      add('R9', { panelNo, variant: 'power', params: { load: round1(total), installed: round1(panelLoadKW(project, panelNo)), k, allowed: panel.allowedPowerKW } });
     const main = mainDevice(project, panelNo);
     const mainIn = main ? params(main, catalog).inA : undefined;
     if (main && mainIn !== undefined) {
-      const currents = phaseCurrentsA(project, panelNo);
+      const currents = phaseCurrentsA(project, panelNo, true);
       const maxI = Math.max(currents.L1, currents.L2, currents.L3);
-      if (maxI > mainIn) add('R9', { panelNo, deviceId: main.id, variant: 'main', params: { current: round1(maxI), inA: mainIn, device: name(main.id) } });
+      if (maxI > mainIn) add('R9', { panelNo, deviceId: main.id, variant: 'main', params: { current: round1(maxI), inA: mainIn, k, device: name(main.id) } });
     }
 
     // R10: enclosure fill (catalog or custom enclosure, rail devices only)
@@ -208,4 +215,32 @@ export function evaluate(project: Project, catalog: CatalogItem[], rules: RuleDe
   }
 
   return out.sort((a, b) => (a.level === b.level ? 0 : a.level === 'error' ? -1 : 1));
+}
+
+type PhaseLoads = Record<'L1' | 'L2' | 'L3', number>;
+
+function imbalance(l: PhaseLoads): number {
+  const v = [l.L1, l.L2, l.L3];
+  const avg = (l.L1 + l.L2 + l.L3) / 3;
+  return avg > 0 ? (Math.max(...v) - Math.min(...v)) / avg : 0;
+}
+
+/** R8 hint: the single-phase group whose move to another phase evens the panel best. */
+function balanceHint(project: Project, panelNo: number, loads: PhaseLoads): { group: Group; from: string; to: string; after: number } | undefined {
+  const k = demandFactor(project, panelNo);
+  let best: { group: Group; from: string; to: string; after: number } | undefined;
+  const now = imbalance(loads);
+  for (const g of panelGroups(project, panelNo)) {
+    if (g.phase === '3ph' || g.feedsPanelNo !== undefined || !g.loadKW) continue;
+    const p = g.loadKW * k;
+    for (const to of ['L1', 'L2', 'L3'] as const) {
+      if (to === g.phase) continue;
+      const next = { ...loads };
+      next[g.phase] -= p;
+      next[to] += p;
+      const after = imbalance(next);
+      if (after < now - 1e-9 && (!best || after < best.after)) best = { group: g, from: g.phase, to, after };
+    }
+  }
+  return best;
 }

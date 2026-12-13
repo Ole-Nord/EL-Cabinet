@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { BASE_CATALOG } from '../src/catalog/baseCatalog';
 import type { Project } from '../src/model/types';
+import { panelDemandKW, panelLoadKW } from '../src/schema/calc';
+import { addPanel, syncFeeders } from '../src/schema/panels';
 import { evaluate, RULES, type RuleId } from '../src/rules/evaluate';
 import { groupCurrent } from '../src/schema/calc';
 import { panelDesignations } from '../src/schema/marking';
@@ -180,6 +182,16 @@ describe('R8 phase imbalance (3-phase)', () => {
     p.phases = 3;
     expect(ids(p, 'R8')).toHaveLength(1);
   });
+  it('hints which single-phase group to move to which phase', () => {
+    const p = apartment();
+    p.phases = 3;
+    const v = ids(p, 'R8')[0]!;
+    expect(v.messageKey).toBe('rule.R8.hint');
+    expect(v.params).toMatchObject({ from: 'L1' });
+    expect(['L2', 'L3']).toContain(v.params!.to);
+    expect(Number(v.params!.after)).toBeLessThan(Number(v.params!.imbalance));
+    expect(v.level).toBe('warning');
+  });
   it('passes when balanced', () => {
     const p = apartment();
     p.phases = 3;
@@ -189,10 +201,25 @@ describe('R8 phase imbalance (3-phase)', () => {
 });
 
 describe('R9 panel load', () => {
-  it('fires above the allowed power', () => {
+  it('fires above the allowed power (calculated load = installed × demand factor)', () => {
     const p = apartment();
-    p.panels[0]!.allowedPowerKW = 10;
-    expect(ids(p, 'R9')[0]?.messageKey).toBe('rule.R9.power');
+    const installed = panelLoadKW(p, 1);
+    p.panels[0]!.allowedPowerKW = installed * 0.8;
+    expect(ids(p, 'R9')).toEqual([]); // 0.7 × installed fits
+    p.panels[0]!.demandFactor = 1;
+    const v = ids(p, 'R9')[0];
+    expect(v?.messageKey).toBe('rule.R9.power');
+    expect(v?.params).toMatchObject({ k: 1 });
+  });
+  it('the demand factor is applied once: feeders carry the child panel calculated load', () => {
+    const p = apartment();
+    addPanel(p, BASE_CATALOG, 'ЩР 2', 1);
+    const g = addGroup(p, 2, undefined, false, BASE_CATALOG);
+    g.loadKW = 2;
+    p.panels[0]!.demandFactor = 0.5;
+    syncFeeders(p);
+    expect(p.groups.find((x) => x.feedsPanelNo === 2)!.loadKW).toBe(1.4);
+    expect(panelDemandKW(p, 1)).toBeCloseTo(0.5 * (panelLoadKW(p, 1) - 1.4) + 1.4, 6);
   });
   it('fires above the main switch rating', () => {
     const p = apartment();

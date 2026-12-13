@@ -7,7 +7,7 @@
   import { i18n, t, tk } from '../../i18n/i18n.svelte';
   import type { Curve, DeviceParams, GroupPhase, GroupPurpose, PanelRole, Poles, RcdType } from '../../model/types';
   import { panelDescendants, panelTree } from '../../schema/panels';
-  import { groupCurrent, round1 } from '../../schema/calc';
+  import { DEFAULT_DEMAND_FACTOR, groupCurrent, round1 } from '../../schema/calc';
   import { allowedNext, allowedNextIn, fitsPhases, setParent } from '../../schema/edit';
   import { byId, cableOf, groupDevice, params, possibleParents } from '../../schema/topology';
   import type { Editor } from './editor.svelte';
@@ -134,6 +134,8 @@
         </select>
       </label>
       <label>{t('panel.allowedPower')}<input inputmode="decimal" value={panel.allowedPowerKW ?? ''} oninput={(e) => { const v = num(e.currentTarget.value); if (v === undefined) delete panel.allowedPowerKW; else panel.allowedPowerKW = v; editor.changed(); }} /></label>
+      <label>{t('panel.demand')}<input inputmode="decimal" value={panel.demandFactor ?? ''} placeholder={String(DEFAULT_DEMAND_FACTOR)} oninput={(e) => { const v = num(e.currentTarget.value); if (v === undefined || v <= 0 || v > 1) delete panel.demandFactor; else panel.demandFactor = v; editor.changed(); }} />
+        <span class="small muted">{t('panel.demandHint', { k: DEFAULT_DEMAND_FACTOR })}</span></label>
       <label>{t('panel.isc')}<input inputmode="decimal" value={panel.iscKA ?? ''} placeholder="6" oninput={(e) => { const v = num(e.currentTarget.value); if (v === undefined) delete panel.iscKA; else panel.iscKA = v; editor.changed(); }} /></label>
       {#if project.earthingSystem !== 'TN-S'}
         <label>{t('panel.earthR')}<input inputmode="decimal" value={project.earthResistanceOhm ?? ''} oninput={(e) => { const v = num(e.currentTarget.value); if (v === undefined) delete project.earthResistanceOhm; else project.earthResistanceOhm = v; editor.changed(); }} /></label>

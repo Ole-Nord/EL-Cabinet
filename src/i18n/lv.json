@@ -208,9 +208,9 @@
   "rule.R6": "Grupa {group}: TT sistēmā vajadzīga noplūdes strāvas aizsardzība",
   "rule.R7": "{device}: Icn {icn} kA mazāka par īsslēguma strāvu ievadā {isc} kA",
   "rule.R7.unknown": "{device}: nav norādīta atslēgšanas spēja Icn",
-  "rule.R8": "Fāžu nelīdzsvarotība {imbalance} % (L1 {l1}, L2 {l2}, L3 {l3} kW)",
-  "rule.R9.power": "Skapja slodze {load} kW lielāka par atļauto jaudu {allowed} kW",
-  "rule.R9.main": "{device}: strāva {current} A lielāka par ievada ierīces nominālu {inA} A",
+  "rule.R8": "Fāžu nelīdzsvarotība {imbalance} % (L1 {l1}, L2 {l2}, L3 {l3} kW, aprēķina) — ieteikums",
+  "rule.R9.power": "Aprēķina slodze {load} kW (uzstādītā {installed} kW × Kp {k}) lielāka par atļauto jaudu {allowed} kW",
+  "rule.R9.main": "{device}: aprēķina strāva {current} A (Kp {k}) lielāka par ievada ierīces nominālu {inA} A",
   "rule.R10": "Korpuss aizpildīts par {fill} % ({used} no {capacity} mod.), rezerve mazāka par 20 %",
   "rule.R11": "Apzīmējums {designation} atkārtojas ({count} reizes)",
   "add.rcdInput": "Ievada noplūdes slēdzis (virknē)",
@@ -326,5 +326,9 @@
   "marking.code": "Kods",
   "sample.create": "No parauga…",
   "sample.apartment": "Dzīvoklis (paraugs)",
-  "sample.house": "Privātmāja (paraugs)"
+  "sample.house": "Privātmāja (paraugs)",
+  "rule.R8.hint": "Fāžu nelīdzsvarotība {imbalance} % (L1 {l1}, L2 {l2}, L3 {l3} kW). Ieteikums: pārceliet grupu {group} no {from} uz {to}, būs {after} %",
+  "panel.demand": "Vienlaicības koeficients",
+  "panel.demandHint": "0…1, tukšs = {k} (pēc atmiņas, pārbaudīt). Attiecas uz šīs sadalnes grupām, ne barojošām līnijām.",
+  "panel.loadBoth": "Sadalnes slodze: uzstādītā {installed} kW, aprēķina {demand} kW (Kp {k})"
 }

@@ -2,7 +2,7 @@
   import { catalog } from '../../catalog/catalogStore.svelte';
   import { t, tk } from '../../i18n/i18n.svelte';
   import type { GroupPhase, GroupPurpose } from '../../model/types';
-  import { groupCurrent, panelLoadKW, round1 } from '../../schema/calc';
+  import { demandFactor, groupCurrent, panelDemandKW, panelLoadKW, round1 } from '../../schema/calc';
   import { cableOf, groupDevice, panelGroups, params } from '../../schema/topology';
   import type { Editor } from './editor.svelte';
   import { num, shortParams } from './format';
@@ -64,7 +64,7 @@
       </tbody>
     </table>
   </div>
-  <p class="small">{t('panel.load', { kw: round1(panelLoadKW(project, editor.panelNo)) })}</p>
+  <p class="small">{t('panel.loadBoth', { installed: round1(panelLoadKW(project, editor.panelNo)), demand: round1(panelDemandKW(project, editor.panelNo)), k: demandFactor(project, editor.panelNo) })}</p>
 {/if}
 
 <style>

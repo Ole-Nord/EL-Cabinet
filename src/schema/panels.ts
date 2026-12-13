@@ -4,7 +4,7 @@
 // on feeders like on any other group.
 import type { CatalogItem } from '../catalog/types';
 import type { Panel, Project } from '../model/types';
-import { panelLoadKW } from './calc';
+import { panelDemandKW } from './calc';
 import { addGroup, removeGroup } from './edit';
 import { feederGroup, mainDevice } from './topology';
 
@@ -105,7 +105,7 @@ export function removePanel(project: Project, panelNo: number): boolean {
 }
 
 /**
- * Feeder group load = load of the panel it feeds (deepest panels first), so
+ * Feeder group load = calculated load of the panel it feeds (deepest panels first), so
  * R2, R9 and phase balance see the whole house. Name and cable end follow the panel.
  */
 export function syncFeeders(project: Project): void {
@@ -117,7 +117,7 @@ export function syncFeeders(project: Project): void {
       if (panel.parentPanelNo !== undefined) { delete panel.parentPanelNo; delete panel.feederCableId; }
       continue;
     }
-    g.loadKW = Math.round(panelLoadKW(project, panel.panelNo) * 1000) / 1000;
+    g.loadKW = Math.round(panelDemandKW(project, panel.panelNo) * 1000) / 1000;
     const cable = project.cables.find((c) => c.id === g.cableId);
     if (cable) {
       cable.to = panel.name;
