@@ -184,6 +184,8 @@ export interface ProjectSettings {
   cableTable: CableRatingRow[];
   /** Codes of the custom marking profile (B7 «Свой»); missing classes fall back to GOST. Latin only (B10). */
   customCodes?: Partial<Record<FunctionClass, string>>;
+  /** Author in the title block of output documents (B11). */
+  author?: string;
 }
 
 /** Load point kinds on the plan (B9 icons MVP). */

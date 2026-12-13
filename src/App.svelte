@@ -13,6 +13,7 @@
   import CatalogView from './ui/catalog/CatalogView.svelte';
   import ProjectEditor from './ui/editor/ProjectEditor.svelte';
   import { fillFromSample, sampleInput, type SampleId } from './registry/samples';
+  import { fillFrom, inputFrom, parseProjectJson } from './registry/transfer';
 
   type View = { kind: 'list' } | { kind: 'create' } | { kind: 'catalog' } | { kind: 'project'; project: Project };
 
@@ -52,6 +53,26 @@
       error = String(e);
     } finally {
       sample = '';
+    }
+  }
+
+  // B11: project import from JSON — a copy with a new number from the registry
+  let importInput = $state<HTMLInputElement>();
+  async function importFile(file: File | undefined) {
+    if (!file) return;
+    error = '';
+    try {
+      const source = parseProjectJson(await file.text());
+      const created = await projects.create(inputFrom(source));
+      const project = await projects.save(fillFrom(created, source));
+      notice = t('projects.imported', { number: displayNumber(project.number), from: source.number || '—' });
+      await refresh();
+      scheduleSync();
+      view = { kind: 'project', project };
+    } catch (e) {
+      error = t('projects.importError', { msg: e instanceof Error ? e.message : String(e) });
+    } finally {
+      if (importInput) importInput.value = '';
     }
   }
 
@@ -128,6 +149,8 @@
             <option value="apartment">{t('sample.apartment')}</option>
             <option value="house">{t('sample.house')}</option>
           </select>
+          <button class="ghost" onclick={() => importInput?.click()}>{t('projects.import')}</button>
+          <input bind:this={importInput} type="file" accept=".json,application/json" hidden onchange={(e) => importFile(e.currentTarget.files?.[0])} />
           <button class="primary" onclick={() => { notice = ''; view = { kind: 'create' }; }}>
             + {t('projects.new')}
           </button>

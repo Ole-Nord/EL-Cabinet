@@ -14,6 +14,7 @@
   import RailView from './RailView.svelte';
   import PanelBar from './PanelBar.svelte';
   import PlanView from '../plan/PlanView.svelte';
+  import DocumentsView from '../docs/DocumentsView.svelte';
 
   interface Props {
     project: Project;
@@ -28,7 +29,7 @@
   $effect(() => editor.external(project));
   onDestroy(() => void editor.flush());
 
-  type Tab = 'card' | 'diagram' | 'layout' | 'plan' | 'groups' | 'checks';
+  type Tab = 'card' | 'diagram' | 'layout' | 'plan' | 'groups' | 'checks' | 'docs';
   let tab = $state<Tab>(window.innerWidth < 700 ? 'groups' : 'diagram');
   const errors = $derived(editor.violations.filter((v) => v.level === 'error').length);
   const warnings = $derived(editor.violations.length - errors);
@@ -50,8 +51,9 @@
       {#if errors}<span class="pill err">{errors}</span>{/if}
       {#if warnings}<span class="pill wrn">{warnings}</span>{/if}
     </button>
+    <button class:active={tab === 'docs'} onclick={() => (tab = 'docs')}>{t('tab.docs')}</button>
   </nav>
-  {#if tab !== 'card' && tab !== 'plan'}<PanelBar {editor} />{/if}
+  {#if tab !== 'card' && tab !== 'plan' && tab !== 'docs'}<PanelBar {editor} />{/if}
 
   {#if tab === 'card'}
     <ProjectCard
@@ -80,6 +82,8 @@
   {:else if tab === 'groups'}
     <GroupsTable {editor} onopen={(n) => (editor.selection = { kind: 'group', groupNo: n })} />
     {#if editor.selection}<Inspector {editor} />{/if}
+  {:else if tab === 'docs'}
+    <DocumentsView {editor} />
   {:else}
     <ChecksPanel {editor} onpick={(v) => (tab = v.pointId ? 'plan' : window.innerWidth < 700 ? 'groups' : 'diagram')} />
   {/if}
