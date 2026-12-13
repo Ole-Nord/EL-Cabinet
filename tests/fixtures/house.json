@@ -89,7 +89,7 @@
       "name": "ГРЩ в доме",
       "purpose": "other",
       "phase": "3ph",
-      "loadKW": 16.8,
+      "loadKW": 16.4,
       "cosPhi": 1,
       "protectionIds": [
         "d-1-g1"
@@ -116,7 +116,7 @@
       "name": "Гостиная: розетки",
       "purpose": "sockets",
       "phase": "L2",
-      "loadKW": 1.0,
+      "loadKW": 0.8,
       "cosPhi": 1,
       "protectionIds": [
         "d-2-g2"
@@ -155,7 +155,7 @@
       "name": "Бойлер",
       "purpose": "boiler",
       "phase": "L2",
-      "loadKW": 1.2,
+      "loadKW": 1.0,
       "cosPhi": 1,
       "protectionIds": [
         "d-2-g5"
@@ -391,8 +391,11 @@
     {
       "id": "d-2-main",
       "panelNo": 2,
-      "catalogRef": "easy9-switch-4p-63a",
-      "functionClass": "switchDisconnector"
+      "catalogRef": "acti9-mcb-3p-c25",
+      "functionClass": "mcb",
+      "overrides": {
+        "curve": "B"
+      }
     },
     {
       "id": "d-2-spd",
