@@ -4,6 +4,7 @@ import { evaluate, type Violation } from '../../rules/evaluate';
 import { addDevice, addGroup, duplicateDevice, insertInSeries, insertIntoLine, IN_SERIES, placeDevice, removeDevice, removeGroup, setParent, type AddKind } from '../../schema/edit';
 import { projectDesignations } from '../../schema/marking';
 import { addPanel, removePanel, setPanelParent, syncFeeders } from '../../schema/panels';
+import { syncGroupLoads } from '../../schema/points';
 import { projects } from '../../services';
 import { scheduleSync } from '../../sync/syncController.svelte';
 
@@ -11,6 +12,7 @@ export type Selection =
   | { kind: 'device'; id: Uuid }
   | { kind: 'group'; groupNo: number }
   | { kind: 'start' }
+  | { kind: 'point'; id: Uuid }
   | null;
 
 const SAVE_DELAY_MS = 600;
@@ -123,6 +125,7 @@ export class Editor {
   }
 
   changed() {
+    syncGroupLoads(this.project);
     syncFeeders(this.project);
     if (!this.project.panels.some((p) => p.panelNo === this.panelNo)) this.panelNo = this.project.panels[0]?.panelNo ?? 1;
     this.commit();

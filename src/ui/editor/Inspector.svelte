@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { groupPoints, loadFromPoints } from '../../schema/points';
   import { isLatinDesignation } from '../../schema/marking';
   import { arrangeBranch } from '../../schema/layout';
   import { catalog } from '../../catalog/catalogStore.svelte';
@@ -269,9 +270,10 @@
             </select>
           </label>
         {/if}
-        <label>{t('group.load')}<input inputmode="decimal" disabled={group.feedsPanelNo !== undefined} value={group.loadKW ?? ''} placeholder={t('group.loadEmpty')} oninput={(e) => { const v = num(e.currentTarget.value); if (v === undefined) delete group.loadKW; else group.loadKW = v; editor.changed(); }} /></label>
+        <label>{t('group.load')}<input inputmode="decimal" disabled={group.feedsPanelNo !== undefined || loadFromPoints(project, group)} value={group.loadKW ?? ''} placeholder={t('group.loadEmpty')} oninput={(e) => { const v = num(e.currentTarget.value); if (v === undefined) delete group.loadKW; else group.loadKW = v; editor.changed(); }} /></label>
         <label>{t('group.cos')}<input inputmode="decimal" value={group.cosPhi ?? ''} oninput={(e) => { const v = num(e.currentTarget.value); if (v === undefined) delete group.cosPhi; else group.cosPhi = v; editor.changed(); }} /></label>
       </div>
+      {#if loadFromPoints(project, group)}<p class="small muted">{t('group.loadFromPoints', { n: groupPoints(project, group).length })}</p>{/if}
       <p class="small">{t('group.current')}: <b>{current !== undefined ? round1(current) : '—'}</b></p>
       <label class="inline"><input type="checkbox" checked={group.rcdWaived ?? false} onchange={(e) => { if (e.currentTarget.checked) group.rcdWaived = true; else delete group.rcdWaived; editor.changed(); }} /> {t('group.rcdWaived')}</label>
       {#if gd}

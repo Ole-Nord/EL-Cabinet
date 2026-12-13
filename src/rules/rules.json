@@ -12,6 +12,8 @@
     {"id": "R9", "level": "error", "enabled": true, "title": "Расчётная нагрузка щита (с коэффициентом одновременности) ≤ разрешённой мощности и номинала вводного аппарата"},
     {"id": "R10", "level": "warning", "enabled": true, "title": "Заполненность корпуса ≤ 80 %", "params": {"maxFill": 0.8}},
     {"id": "R11", "level": "error", "enabled": true, "title": "Обозначение уникально в проекте"},
+    {"id": "R12", "level": "warning", "enabled": true, "title": "Точка нагрузки привязана к группе"},
+    {"id": "R13", "level": "warning", "enabled": true, "title": "У точки нагрузки заполнено «Значение нагрузки»"},
     {"id": "R14", "level": "warning", "enabled": true, "title": "Прибор подключён к цепи"},
     {"id": "R15", "level": "warning", "enabled": true, "title": "Типичный порядок цепочки (B5)"},
     {"id": "R16", "level": "warning", "enabled": true, "title": "Нет 3ф приборов в 1ф сети"}

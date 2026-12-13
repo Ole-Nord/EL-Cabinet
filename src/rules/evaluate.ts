@@ -5,6 +5,7 @@ import { DEFAULT_ISC_KA } from '../model/defaults';
 import type { Group, GroupPurpose, Project, Uuid } from '../model/types';
 import { demandFactor, groupCurrent, panelDemandKW, panelLoadKW, phaseCurrentsA, phaseLoadsKW, round1 } from '../schema/calc';
 import { projectDesignations } from '../schema/marking';
+import { kindInfo, pointDesignations, pointGroup } from '../schema/points';
 import {
   ancestors,
   cableOf,
@@ -21,12 +22,12 @@ import {
 import rulesFile from './rules.json';
 import { isThreePhase } from '../schema/edit';
 
-// Rules R1–R11, R14–R16 (B6). Rules are data (rules.json: level, on/off, parameters);
+// Rules R1–R16 (B6). Rules are data (rules.json: level, on/off, parameters);
 // the checks below read them. Nothing here blocks the user: an error and a
 // warning differ only in colour and sort order.
 
 export type Level = 'error' | 'warning';
-export type RuleId = 'R1' | 'R2' | 'R3' | 'R4' | 'R5' | 'R6' | 'R7' | 'R8' | 'R9' | 'R10' | 'R11' | 'R14' | 'R15' | 'R16';
+export type RuleId = 'R1' | 'R2' | 'R3' | 'R4' | 'R5' | 'R6' | 'R7' | 'R8' | 'R9' | 'R10' | 'R11' | 'R12' | 'R13' | 'R14' | 'R15' | 'R16';
 
 export interface RuleDef {
   id: RuleId;
@@ -42,6 +43,8 @@ export interface Violation {
   panelNo: number;
   deviceId?: Uuid;
   groupNo?: number;
+  /** Load point on the plan (R12, R13). */
+  pointId?: Uuid;
   /** i18n key: rule.<id> or rule.<id>.<variant>. */
   messageKey: string;
   params: Record<string, string | number>;
@@ -212,6 +215,18 @@ export function evaluate(project: Project, catalog: CatalogItem[], rules: RuleDe
     // R16: three-phase device in a single-phase project
     if (project.phases === 1 && isThreePhase(params(d, catalog).poles))
       add('R16', { panelNo: d.panelNo, deviceId: d.id, params: { device: name(d.id), poles: params(d, catalog).poles ?? '' } });
+  }
+
+  // R12, R13: load points (B9)
+  const pdes = pointDesignations(project);
+  const firstPanel = project.panels[0]?.panelNo ?? 1;
+  for (const pt of project.loadPoints) {
+    const g = pointGroup(project, pt);
+    const room = project.rooms.find((r) => r.id === pt.roomId)?.name ?? '—';
+    const panelNo = g?.panelNo ?? firstPanel;
+    if (!g) add('R12', { panelNo, pointId: pt.id, params: { point: pdes.get(pt.id) ?? '?', room } });
+    if (kindInfo(pt.kind).load && (pt.powerKW === undefined || pt.powerKW === null))
+      add('R13', { panelNo, pointId: pt.id, ...(g ? { groupNo: g.groupNo } : {}), params: { point: pdes.get(pt.id) ?? '?', room } });
   }
 
   return out.sort((a, b) => (a.level === b.level ? 0 : a.level === 'error' ? -1 : 1));
