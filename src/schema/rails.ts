@@ -248,9 +248,10 @@ export function combs(project: Project, panelNo: number, catalog: CatalogItem[],
       let run: Placed[] = [];
       const flush = () => {
         const breakers = run.filter((p) => below.has(p.device.id));
-        if (breakers.length >= 2 || (breakers.length >= 1 && run.includes(f))) {
-          const first = run[0]!;
-          const last = run[run.length - 1]!;
+        if (breakers.length >= 2) {
+          // the comb is cut to the breakers it feeds (the RCD is connected with a jumper)
+          const first = breakers[0]!;
+          const last = breakers[breakers.length - 1]!;
           out.push({ feederId: f.device.id, rail, slot: first.slot, modules: last.slot + last.modules - first.slot, poles: combPoles(breakers.map((p) => p.device), catalog), deviceIds: run.map((p) => p.device.id) });
         }
         run = [];

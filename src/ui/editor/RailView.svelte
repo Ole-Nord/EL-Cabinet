@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { combBar, deviceFront, dinRail, FRONT_H, PANEL_M, RAIL_Y, ROW_PITCH, ROW_TOP, topScrewsX } from '../../docs/fronts';
+  import { combColor } from '../../docs/drawings';
   // Enclosure front on DIN rails (B8), drawn in millimetres: 1 module = 17.5 mm.
   import { t } from '../../i18n/i18n.svelte';
   import { i18n } from '../../i18n/i18n.svelte';
@@ -7,7 +9,7 @@
   import { params } from '../../schema/topology';
   import type { Device } from '../../model/types';
   import type { Editor } from './editor.svelte';
-  import { num, shortParams } from './format';
+  import { num } from './format';
 
   let { editor }: { editor: Editor } = $props();
   const project = $derived(editor.project);
@@ -24,10 +26,11 @@
   const overflow = $derived(placed.filter((p) => p.overflow));
 
   // geometry, mm
-  const M = 14;
-  const ROW = 128;
-  const TOP = 22; // device top inside a row
-  const H = 86; // device front height
+  // Real proportions (docs/fronts.ts): body 85 mm, rail pitch 125 mm, 1 module = 17.5 mm.
+  const M = PANEL_M;
+  const ROW = ROW_PITCH;
+  const TOP = ROW_TOP; // device top inside a row
+  const H = FRONT_H;
   const W = $derived(Math.max(box.modulesPerRow, ...placed.map((p) => p.slot + p.modules)) * MODULE_MM);
   const width = $derived(W + 2 * M);
   const height = $derived(rails * ROW + 2 * M);
@@ -42,9 +45,6 @@
     const g = project.groups.find((x) => x.panelNo === panelNo && x.protectionIds[0] === d.id);
     return g ? g.name : '';
   }
-  const clip = (s: string, n: number) => (s.length > n ? s.slice(0, Math.max(1, n - 1)) + '…' : s);
-  const combColor = (i: number) => `hsl(${(i * 67 + 200) % 360} 70% 45%)`;
-  const LEVER = new Set(['mcb', 'rcbo', 'rcd', 'switchDisconnector', 'loadSwitch']);
 
   // drag (mouse / pen only; phone uses the arrows)
   let svgEl = $state<SVGSVGElement>();
@@ -159,37 +159,22 @@
         onpointermove={move} onpointerup={up} onpointercancel={() => (drag = undefined)} onpointerdown={() => (editor.selection = null)}>
         <rect x="2" y="2" width={encW - 4} height={encH - 4} rx="6" class="enclosure" class:custom={!box.known} />
         {#each Array.from({ length: rails }, (_, i) => i + 1) as r (r)}
-          <rect x={M - 6} y={yOf(r) + TOP + 25} width={box.modulesPerRow * MODULE_MM + 12} height="35" class="din" class:outside={box.known && r > box.rows} />
-          <text x="5" y={yOf(r) + TOP + 47} class="rail-no">{r}</text>
-        {/each}
-        {#each combList as c, i (c.feederId + '-' + c.rail + '-' + c.slot)}
-          <rect x={xOf(c.slot) + 1} y={yOf(c.rail) + 6} width={c.modules * MODULE_MM - 2} height="9" rx="2" fill={combColor(i)} class="comb" />
-          <text x={xOf(c.slot) + 3} y={yOf(c.rail) + 13.2} class="comb-t">{c.poles}</text>
+          {@html dinRail(M - 6, yOf(r) + TOP + RAIL_Y, box.modulesPerRow * MODULE_MM + 12, box.known && r > box.rows ? '#f0c4bf' : undefined)}
+          <text x="3" y={yOf(r) + TOP + RAIL_Y + 2} class="rail-no">{r}</text>
         {/each}
         {#each placed as p (p.device.id)}
           {@const d = p.device}
-          {@const w = p.modules * MODULE_MM - 0.8}
-          {@const pr = params(d, catalog.items)}
-          {@const ci = combList.findIndex((c) => c.deviceIds.includes(d.id))}
+          {@const w = p.modules * MODULE_MM}
           <!-- svelte-ignore a11y_no_static_element_interactions -->
-          <g transform="translate({xOf(p.slot) + 0.4} {yOf(p.rail) + TOP})" class="dev" class:sel={selId === d.id} class:over={p.overflow}
+          <g transform="translate({xOf(p.slot)} {yOf(p.rail) + TOP})" class="dev" class:sel={selId === d.id} class:over={p.overflow}
             class:lifted={drag?.moved && drag.id === d.id} onpointerdown={(e) => down(e, p)} data-id={d.id}>
-            <rect width={w} height={H} rx="1.5" class="body" />
-            {#if ci >= 0}<rect width={w} height="3" fill={combColor(ci)} />{/if}
-            <text x={w / 2} y="11" class="des">{designation(d)}</text>
-            {#if LEVER.has(d.functionClass)}
-              <rect x="3" y="32" width={w - 6} height="15" rx="2" class="lever" />
-              {#if d.functionClass === 'rcd' || d.functionClass === 'rcbo'}<circle cx={w - 5} cy="22" r="2.6" class="test" /><text x={w - 11} y="24" class="mini">T</text>{/if}
-            {:else if d.functionClass === 'meter'}
-              <rect x="3" y="20" width={w - 6} height="14" rx="1" class="lcd" />
-            {:else if d.functionClass === 'spd'}
-              <rect x="4" y="22" width={w - 8} height="8" rx="1" class="spd-win" />
-            {:else}
-              <rect x="4" y="22" width={w - 8} height="10" rx="1" class="window" />
-            {/if}
-            <text x={w / 2} y="60" class="par">{clip(shortParams(d.functionClass, pr), Math.floor(w / 2.6))}</text>
-            <text x={w / 2} y="76" class="lab">{clip(labelOf(d), Math.floor(w / 2.2))}</text>
+            {@html deviceFront({ fc: d.functionClass, modules: p.modules, params: params(d, catalog.items), designation: designation(d), label: labelOf(d) })}
+            <rect width={w} height={H} rx="1.6" class="body" />
           </g>
+        {/each}
+        {#each combList as c, i (c.feederId + '-' + c.rail + '-' + c.slot)}
+          {@const xs = placed.filter((p) => c.deviceIds.includes(p.device.id) && p.device.id !== c.feederId).flatMap((p) => topScrewsX(p.device.functionClass, p.modules, params(p.device, catalog.items).poles).map((x) => xOf(p.slot) + x))}
+          <g transform="translate(0 {yOf(c.rail) + TOP})" class="comb">{@html combBar(combColor(i), c.poles, xs)}</g>
         {/each}
         {#if ghost && drag}
           <rect x={xOf(drag.tSlot) + 0.4} y={yOf(drag.tRail) + TOP} width={ghost.modules * MODULE_MM - 0.8} height={H} rx="1.5" class="ghost-box" />
@@ -228,25 +213,13 @@
   svg { width: 100%; height: auto; display: block; touch-action: pan-y; user-select: none; }
   .enclosure { fill: #fff; stroke: #777; stroke-width: 1.2; }
   .enclosure.custom { stroke-dasharray: 6 4; }
-  .din { fill: #d9dde2; stroke: #9aa3ad; stroke-width: .5; }
-  .din.outside { fill: #f6d5d2; }
   .rail-no { font-size: 7px; fill: #888; }
-  .comb { opacity: .85; }
-  .comb-t { font-size: 5.5px; fill: #fff; font-weight: 600; }
+  .comb { opacity: .9; pointer-events: none; }
   .dev { cursor: grab; }
-  .dev .body { fill: #f4f4f1; stroke: #8a8a85; stroke-width: .6; }
+  .dev .body { fill: transparent; stroke: none; }
   .dev.sel .body { stroke: var(--accent, #1a73e8); stroke-width: 1.6; }
-  .dev.over .body { stroke: #b3261e; stroke-width: 1.4; fill: #fdecea; }
+  .dev.over .body { stroke: #b3261e; stroke-width: 1.4; fill: rgba(179, 38, 30, .12); }
   .dev.lifted { opacity: .35; }
-  .des { font-size: 6.5px; font-weight: 700; text-anchor: middle; fill: #111; }
-  .par { font-size: 4.6px; text-anchor: middle; fill: #333; }
-  .lab { font-size: 4.2px; text-anchor: middle; fill: #555; }
-  .mini { font-size: 4px; fill: #555; }
-  .lever { fill: #2f3133; }
-  .test { fill: #e3b400; }
-  .lcd { fill: #b9dcc4; stroke: #6a8; stroke-width: .4; }
-  .spd-win { fill: #7bc47f; }
-  .window { fill: #e2e4e6; stroke: #aaa; stroke-width: .3; }
   .ghost-box { fill: none; stroke: var(--accent, #1a73e8); stroke-width: 1.2; stroke-dasharray: 3 2; pointer-events: none; }
   .summary ul { margin: 0 0 6px; padding-left: 18px; }
   .summary p { margin: 4px 0; }
