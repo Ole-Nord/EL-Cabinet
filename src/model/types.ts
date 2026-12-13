@@ -91,8 +91,10 @@ export interface Panel {
   name: string;
   role: PanelRole;
   room?: string;
-  /** Catalog id of the enclosure (rows × modules), for R10. */
+  /** Catalog id of the enclosure (rows × modules), for R10 and the rail layout (B8). */
   enclosureRef?: string;
+  /** Custom enclosure (B8 "или произвольный"): used when enclosureRef is empty. */
+  enclosureCustom?: { rows: number; modulesPerRow: number };
   parentPanelNo?: number;
   feederCableId?: Uuid;
   /** Allowed (contracted) power, kW, for R9. Empty: R9 checks only the main switch. */
@@ -143,7 +145,9 @@ export interface Device {
   /** Generated from functionClass + marking profile; stored only when pinned. */
   designation?: string;
   designationPinned?: boolean;
+  /** Rail layout (B8): DIN rail number, 1 = top. Empty: auto layout. */
   rail?: number;
+  /** Rail layout (B8): first module on the rail, 0 = leftmost. */
   slot?: number;
   /** Position on the single-line diagram set by dragging (PC). Empty: auto layout. */
   diagram?: DiagramPos;

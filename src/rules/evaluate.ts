@@ -1,3 +1,4 @@
+import { railFill } from '../schema/rails';
 import { findItem } from '../catalog/catalog';
 import type { CatalogItem } from '../catalog/types';
 import { DEFAULT_ISC_KA } from '../model/defaults';
@@ -165,15 +166,11 @@ export function evaluate(project: Project, catalog: CatalogItem[], rules: RuleDe
       if (maxI > mainIn) add('R9', { panelNo, deviceId: main.id, variant: 'main', params: { current: round1(maxI), inA: mainIn, device: name(main.id) } });
     }
 
-    // R10: enclosure fill
-    const enc = findItem(catalog, panel.enclosureRef)?.enclosure;
-    if (enc) {
-      const capacity = enc.rows * enc.modulesPerRow;
-      const used = devices.reduce((s, d) => s + (params(d, catalog).modules ?? 0), 0);
-      const maxFill = Number(def('R10')?.params?.maxFill ?? 0.8);
-      if (capacity > 0 && used / capacity > maxFill)
-        add('R10', { panelNo, params: { used, capacity, fill: Math.round((used / capacity) * 100) } });
-    }
+    // R10: enclosure fill (catalog or custom enclosure, rail devices only)
+    const fill = railFill(project, panelNo, catalog);
+    const maxFill = Number(def('R10')?.params?.maxFill ?? 0.8);
+    if (fill.capacity > 0 && fill.fill > maxFill)
+      add('R10', { panelNo, params: { used: fill.used, capacity: fill.capacity, fill: Math.round(fill.fill * 100) } });
   }
 
   // R11: unique designations in the project
