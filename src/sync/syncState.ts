@@ -2,7 +2,7 @@ import type { IsoDate, Uuid } from '../model/types';
 
 /** What the device last agreed with Drive about one project. */
 export interface ProjectSyncRecord {
-  /** Remote file version right after the last upload/download. */
+  /** Remote stamp right after the last upload/download (kept for diagnostics). */
   remoteVersion: string;
   /** Local project.updatedAt right after the last upload/download. */
   syncedUpdatedAt: IsoDate;

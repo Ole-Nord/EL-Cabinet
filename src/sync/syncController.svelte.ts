@@ -1,6 +1,7 @@
 import { AuthRequiredError } from '../drive/driveApi';
 import type { AuthStatus } from '../drive/googleAuth';
 import { auth, local, syncEngine } from '../services';
+import { t } from '../i18n/i18n.svelte';
 import type { Conflict, Renumbered } from './syncEngine';
 
 const DEBOUNCE_MS = 1500;
@@ -12,6 +13,8 @@ export const sync = $state({
   running: false,
   lastSyncAt: '' as string,
   error: '' as string,
+  /** Sign-in problem, already a user-facing sentence. */
+  signInError: '' as string,
   conflicts: [] as Conflict[],
   renumbered: [] as Renumbered[],
   /** Bumped after each sync that changed local data; the UI reloads lists. */
@@ -54,12 +57,14 @@ export function scheduleSync(): void {
 }
 
 export async function signIn(): Promise<void> {
-  sync.error = '';
+  sync.signInError = '';
   try {
     await auth.signIn();
     await syncNow();
   } catch (e) {
-    sync.error = e instanceof Error ? e.message : String(e);
+    const message = e instanceof Error ? e.message : String(e);
+    if (message === 'popup_closed') return; // the user closed the window: not an error
+    sync.signInError = message === 'popup_failed_to_open' ? t('sync.popupBlocked') : t('sync.error', { message });
   }
 }
 

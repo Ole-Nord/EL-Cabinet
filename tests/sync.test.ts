@@ -222,15 +222,13 @@ describe('DriveStorageAdapter.updateIndex', () => {
   it('retries when index.json changes between read and write', async () => {
     const pc = device();
     await pc.engine.run(); // creates index.json
-    let interfered = false;
-    drive.beforeUpdate = () => {
-      drive.beforeUpdate = undefined;
-    };
-    // another device bumps the index right after our read
-    const original = drive.getFile.bind(drive);
-    drive.getFile = async (id: string) => {
-      if (!interfered) {
-        interfered = true;
+    // another device bumps the index between our read and our write
+    let reads = 0;
+    const original = drive.readJson.bind(drive);
+    drive.readJson = async (id: string) => {
+      reads += 1;
+      if (reads === 2) {
+        drive.readJson = original;
         const other = new DriveStorageAdapter(drive);
         await other.updateIndex((idx) => ({ index: { ...idx, counters: { ...idx.counters, '2026': 5 } }, result: undefined }));
       }
@@ -241,5 +239,62 @@ describe('DriveStorageAdapter.updateIndex', () => {
       result: (idx.counters['2026'] ?? 0) + 1,
     }));
     expect(n).toBe(6); // re-applied on top of the other device's write
+  });
+});
+
+describe('Drive version changes without edits (bug from the field, 2026-12-13)', () => {
+  it('one device: create, sync, Drive bumps versions, edit, sync → upload, no conflict', async () => {
+    const phone = device();
+    await phone.engine.run(); // linked
+    const p = await phone.service.create(input('Новый'));
+    await phone.engine.run(); // draft → 2026-001 uploaded
+    drive.bumpAllVersions(); // Drive post-processing changes `version`
+    tick();
+    await phone.service.update(p.id, { address: 'Rīga' });
+    const r = await phone.engine.run();
+    expect(r.conflicts).toEqual([]);
+    expect(r.uploaded).toBe(1);
+  });
+
+  it('two devices: version bumps alone are not a remote change', async () => {
+    const pc = device();
+    const phone = device();
+    const p = await pc.service.create(input('House'));
+    await pc.engine.run();
+    await phone.engine.run();
+    drive.bumpAllVersions();
+    tick();
+    await phone.service.update(p.id, { client: 'X' });
+    const r = await phone.engine.run();
+    expect([r.conflicts.length, r.uploaded, r.downloaded]).toEqual([0, 1, 0]);
+    const idle = await pc.engine.run();
+    expect(idle.downloaded).toBe(1);
+    expect(idle.conflicts).toEqual([]);
+  });
+
+  it('index.json writes are not blocked by version bumps', async () => {
+    const pc = device();
+    await pc.engine.run();
+    drive.bumpAllVersions();
+    await pc.service.create(input('A'));
+    await expect(pc.engine.run()).resolves.toBeDefined();
+  });
+});
+
+describe('upgrade from the first stage-2 build', () => {
+  it('files without updatedAt property and old version-based records do not raise conflicts', async () => {
+    const phone = device();
+    const p = await phone.service.create(input('Old'));
+    await phone.engine.run();
+    // simulate the old build: no updatedAt property on the file, record holds a Drive version
+    for (const f of drive.files.values()) if (f.appProperties?.updatedAt) delete f.appProperties.updatedAt;
+    const st = await phone.local.readSyncState();
+    st.projects[p.id] = { remoteVersion: '1', syncedUpdatedAt: st.projects[p.id]!.syncedUpdatedAt };
+    await phone.local.writeSyncState(st);
+    drive.bumpAllVersions();
+    tick();
+    await phone.service.update(p.id, { client: 'Y' });
+    const r = await phone.engine.run();
+    expect([r.conflicts.length, r.uploaded]).toEqual([0, 1]);
   });
 });

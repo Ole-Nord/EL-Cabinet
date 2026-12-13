@@ -19,7 +19,7 @@ export interface DriveApi {
   getFile(id: string): Promise<DriveFile>;
   readJson(id: string): Promise<unknown>;
   createJson(parentId: string, name: string, data: unknown, appProperties?: Record<string, string>): Promise<DriveFile>;
-  updateJson(id: string, data: unknown, name?: string): Promise<DriveFile>;
+  updateJson(id: string, data: unknown, name?: string, appProperties?: Record<string, string>): Promise<DriveFile>;
   trash(id: string): Promise<void>;
 }
 
@@ -133,8 +133,8 @@ export class HttpDriveApi implements DriveApi {
     });
   }
 
-  updateJson(id: string, data: unknown, name?: string): Promise<DriveFile> {
-    const { body, contentType } = this.multipart(name ? { name } : {}, data);
+  updateJson(id: string, data: unknown, name?: string, appProperties?: Record<string, string>): Promise<DriveFile> {
+    const { body, contentType } = this.multipart({ ...(name ? { name } : {}), ...(appProperties ? { appProperties } : {}) }, data);
     return this.json<DriveFile>(`${UPLOAD}/files/${encodeURIComponent(id)}?uploadType=multipart&fields=${FILE_FIELDS}`, {
       method: 'PATCH',
       headers: { 'Content-Type': contentType },

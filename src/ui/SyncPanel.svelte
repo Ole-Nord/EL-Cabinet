@@ -33,6 +33,7 @@
     </div>
   {/if}
 
+  {#if sync.signInError}<p class="error small">{sync.signInError}</p>{/if}
   {#if sync.error}<p class="error small">{t('sync.error', { message: sync.error })}</p>{/if}
 
   {#each sync.renumbered as r (r.id + r.to)}

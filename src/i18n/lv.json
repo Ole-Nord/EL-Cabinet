@@ -60,5 +60,6 @@
   "project.draftHint": "Pastāvīgais numurs tiks piešķirts, sinhronizējot ar Disku.",
   "project.edit": "Labot",
   "project.save": "Saglabāt",
-  "project.updatedAt": "Mainīts"
+  "project.updatedAt": "Mainīts",
+  "sync.popupBlocked": "Pārlūks neatvēra Google pieteikšanās logu. Atļaujiet uznirstošos logus šai vietnei un vēlreiz nospiediet “Pieteikties”."
 }
