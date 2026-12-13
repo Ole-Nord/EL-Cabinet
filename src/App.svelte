@@ -1,10 +1,14 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import { i18n, setLang, t } from './i18n/i18n.svelte';
   import { LANGS } from './i18n/lang';
   import type { IndexEntry, Lang, NewProjectInput, Project } from './model/types';
   import { projects } from './services';
+  import type { ProjectPatch } from './registry/projectService';
+  import { scheduleSync, startSync, sync } from './sync/syncController.svelte';
+  import { displayNumber } from './ui/format';
   import PwaStatus from './ui/PwaStatus.svelte';
+  import SyncPanel from './ui/SyncPanel.svelte';
   import ProjectForm from './ui/ProjectForm.svelte';
   import ProjectCard from './ui/ProjectCard.svelte';
 
@@ -23,8 +27,9 @@
     error = '';
     try {
       const project = await projects.create(input);
-      notice = t('projects.created', { number: project.number });
+      notice = t('projects.created', { number: displayNumber(project.number) });
       await refresh();
+      scheduleSync();
       view = { kind: 'project', project };
     } catch (e) {
       error = String(e);
@@ -37,16 +42,45 @@
   }
 
   async function remove(entry: IndexEntry) {
-    if (!confirm(t('projects.confirmDelete', { number: entry.number }))) return;
+    if (!confirm(t('projects.confirmDelete', { number: displayNumber(entry.number) }))) return;
     await projects.delete(entry.id);
+    scheduleSync();
     notice = '';
     await refresh();
     view = { kind: 'list' };
   }
 
+  async function save(id: string, patch: ProjectPatch) {
+    const project = await projects.update(id, patch);
+    if (project) view = { kind: 'project', project };
+    await refresh();
+    scheduleSync();
+  }
+
+  // Reload what is on screen after a sync brought changes (new number, edits, deletions).
+  $effect(() => {
+    if (sync.revision === 0) return;
+    untrack(() => {
+      void refresh();
+      reloadOpenProject();
+    });
+  });
+
+  function reloadOpenProject() {
+    const current = view;
+    if (current.kind === 'project') {
+      void projects.open(current.project.id).then((p) => {
+        if (view.kind === 'project' && view.project.id === current.project.id) {
+          view = p ? { kind: 'project', project: p } : { kind: 'list' };
+        }
+      });
+    }
+  }
+
   onMount(() => {
     document.documentElement.lang = i18n.lang;
     void refresh();
+    return startSync();
   });
 </script>
 
@@ -64,6 +98,7 @@
 
 <p class="disclaimer">{t('app.disclaimer')}</p>
 <PwaStatus />
+<SyncPanel />
 
 <main>
   {#if notice}<p class="notice">{notice}</p>{/if}
@@ -84,7 +119,7 @@
           {#each entries as entry (entry.id)}
             <li>
               <button class="link" onclick={() => open(entry.id)}>
-                <strong class="num">{entry.number}</strong>
+                <strong class="num" class:draft={entry.number.startsWith('DRAFT-')}>{displayNumber(entry.number)}</strong>
                 <span>{entry.name}</span>
               </button>
               <button class="ghost" onclick={() => remove(entry)} aria-label={t('projects.delete')}>
@@ -102,6 +137,7 @@
     <ProjectCard
       project={view.project}
       onback={() => { notice = ''; view = { kind: 'list' }; }}
+      onsave={(patch) => view.kind === 'project' && save(view.project.id, patch)}
       ondelete={() => view.kind === 'project' && remove(view.project)}
     />
   {/if}

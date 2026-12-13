@@ -1,7 +1,10 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import { migrateIndex, migrateProject } from '../model/migrations';
 import type { Project, ProjectIndex, Uuid } from '../model/types';
+import { emptySyncState, type SyncState } from '../sync/syncState';
 import { INDEX_PATH, projectPath, type StorageAdapter } from './StorageAdapter';
+
+const SYNC_STATE_PATH = 'sync-state.json';
 
 interface PanelDesignerDB extends DBSchema {
   /** Key = path as on Drive (index.json, projects/<id>.json), value = parsed JSON. */
@@ -56,5 +59,17 @@ export class LocalStorageAdapter implements StorageAdapter {
   async removeProject(id: Uuid): Promise<void> {
     const db = await this.dbPromise;
     await db.delete('files', projectPath(id));
+  }
+
+  /** Device-local sync bookkeeping (not a Drive file). */
+  async readSyncState(): Promise<SyncState> {
+    const db = await this.dbPromise;
+    const raw = (await db.get('files', SYNC_STATE_PATH)) as SyncState | undefined;
+    return raw ? { ...emptySyncState(), ...raw } : emptySyncState();
+  }
+
+  async writeSyncState(state: SyncState): Promise<void> {
+    const db = await this.dbPromise;
+    await db.put('files', structuredClone(state), SYNC_STATE_PATH);
   }
 }

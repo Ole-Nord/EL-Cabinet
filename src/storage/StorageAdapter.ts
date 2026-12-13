@@ -25,3 +25,12 @@ export interface StorageAdapter {
 
 export const INDEX_PATH = 'index.json';
 export const projectPath = (id: Uuid): string => `projects/${id}.json`;
+
+/** A remote store that also reports file versions, for sync (stage 2). */
+export interface RemoteStorageAdapter extends StorageAdapter {
+  /** projectId → current remote file version, for all project files. */
+  listProjectVersions(): Promise<Map<Uuid, string>>;
+  readProjectVersioned(id: Uuid): Promise<{ project: Project; version: string } | undefined>;
+  /** Creates or updates the project file; returns the new remote version. */
+  writeProjectVersioned(project: Project): Promise<string>;
+}
