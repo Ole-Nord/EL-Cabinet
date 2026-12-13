@@ -269,7 +269,7 @@ export function combs(project: Project, panelNo: number, catalog: CatalogItem[],
 
 /**
  * N and PE terminal bars (B8 "подсчёт нужного числа зажимов по группам").
- * UNVERIFIED rule of thumb: one N bar per RCD (its groups + 1 incoming), one N bar
+ * Confirmed by the user's practice (13.12): one N bar per RCD (its groups + 1 incoming), one N bar
  * for groups without an RCD (+1 input), one PE bar (all groups + 1 input).
  */
 export function terminalBars(project: Project, panelNo: number): TerminalBar[] {

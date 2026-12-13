@@ -1,0 +1,830 @@
+{
+  "id": "fixture-house",
+  "number": "2026-901",
+  "name": "Частный дом (эталон)",
+  "address": "",
+  "client": "",
+  "earthingSystem": "TT",
+  "phases": 3,
+  "markingProfile": "gost",
+  "prefixScheme": "panelNumber",
+  "docLanguage": "ru",
+  "createdAt": "2026-12-13T12:00:00.000Z",
+  "updatedAt": "2026-12-13T12:00:00.000Z",
+  "schemaVersion": 2,
+  "earthResistanceOhm": 30,
+  "settings": {
+    "cableTable": [
+      {
+        "sectionMm2": 1.5,
+        "maxBreakerA": 10
+      },
+      {
+        "sectionMm2": 2.5,
+        "maxBreakerA": 16
+      },
+      {
+        "sectionMm2": 4,
+        "maxBreakerA": 20
+      },
+      {
+        "sectionMm2": 6,
+        "maxBreakerA": 32
+      },
+      {
+        "sectionMm2": 10,
+        "maxBreakerA": 40
+      },
+      {
+        "sectionMm2": 16,
+        "maxBreakerA": 63
+      }
+    ]
+  },
+  "panels": [
+    {
+      "panelNo": 1,
+      "name": "Уличный ввод / учёт",
+      "role": "input",
+      "enclosureRef": "easy9-enclosure-2x12",
+      "feederCableId": "c-feed",
+      "iscKA": 6,
+      "allowedPowerKW": 17.3
+    },
+    {
+      "panelNo": 2,
+      "name": "ГРЩ в доме",
+      "role": "main",
+      "room": "Техпомещение",
+      "enclosureRef": "easy9-enclosure-4x12",
+      "parentPanelNo": 1,
+      "feederCableId": "c-1-g1",
+      "iscKA": 6
+    },
+    {
+      "panelNo": 3,
+      "name": "ЩР гараж",
+      "role": "distribution",
+      "room": "Гараж",
+      "enclosureRef": "easy9-enclosure-2x12",
+      "parentPanelNo": 2,
+      "feederCableId": "c-2-g8",
+      "iscKA": 6
+    },
+    {
+      "panelNo": 4,
+      "name": "ЩР 2-й этаж",
+      "role": "distribution",
+      "room": "2-й этаж",
+      "enclosureRef": "resi9-enclosure-2x13",
+      "parentPanelNo": 2,
+      "feederCableId": "c-2-g9",
+      "iscKA": 6
+    }
+  ],
+  "groups": [
+    {
+      "panelNo": 1,
+      "groupNo": 1,
+      "name": "ГРЩ в доме",
+      "purpose": "other",
+      "phase": "3ph",
+      "loadKW": 16.8,
+      "cosPhi": 1,
+      "protectionIds": [
+        "d-1-g1"
+      ],
+      "cableId": "c-1-g1",
+      "feedsPanelNo": 2
+    },
+    {
+      "panelNo": 2,
+      "groupNo": 1,
+      "name": "Кухня: розетки",
+      "purpose": "kitchen",
+      "phase": "L1",
+      "loadKW": 1.2,
+      "cosPhi": 1,
+      "protectionIds": [
+        "d-2-g1"
+      ],
+      "cableId": "c-2-g1"
+    },
+    {
+      "panelNo": 2,
+      "groupNo": 2,
+      "name": "Гостиная: розетки",
+      "purpose": "sockets",
+      "phase": "L2",
+      "loadKW": 1.0,
+      "cosPhi": 1,
+      "protectionIds": [
+        "d-2-g2"
+      ],
+      "cableId": "c-2-g2"
+    },
+    {
+      "panelNo": 2,
+      "groupNo": 3,
+      "name": "Освещение 1 этажа",
+      "purpose": "lighting",
+      "phase": "L3",
+      "loadKW": 0.3,
+      "cosPhi": 1,
+      "protectionIds": [
+        "d-2-g3"
+      ],
+      "cableId": "c-2-g3"
+    },
+    {
+      "panelNo": 2,
+      "groupNo": 4,
+      "name": "Стиральная машина",
+      "purpose": "washer",
+      "phase": "L3",
+      "loadKW": 1.2,
+      "cosPhi": 1,
+      "protectionIds": [
+        "d-2-g4"
+      ],
+      "cableId": "c-2-g4"
+    },
+    {
+      "panelNo": 2,
+      "groupNo": 5,
+      "name": "Бойлер",
+      "purpose": "boiler",
+      "phase": "L2",
+      "loadKW": 1.2,
+      "cosPhi": 1,
+      "protectionIds": [
+        "d-2-g5"
+      ],
+      "cableId": "c-2-g5"
+    },
+    {
+      "panelNo": 2,
+      "groupNo": 6,
+      "name": "Плита",
+      "purpose": "stove",
+      "phase": "3ph",
+      "loadKW": 3.5,
+      "cosPhi": 1,
+      "protectionIds": [
+        "d-2-g6"
+      ],
+      "cableId": "c-2-g6"
+    },
+    {
+      "panelNo": 2,
+      "groupNo": 7,
+      "name": "Улица: свет и розетки",
+      "purpose": "outdoor",
+      "phase": "L1",
+      "loadKW": 0.4,
+      "cosPhi": 1,
+      "protectionIds": [
+        "d-2-g7"
+      ],
+      "cableId": "c-2-g7"
+    },
+    {
+      "panelNo": 2,
+      "groupNo": 8,
+      "name": "ЩР гараж",
+      "purpose": "other",
+      "phase": "3ph",
+      "loadKW": 4.1,
+      "cosPhi": 1,
+      "protectionIds": [
+        "d-2-g8"
+      ],
+      "cableId": "c-2-g8",
+      "feedsPanelNo": 3
+    },
+    {
+      "panelNo": 2,
+      "groupNo": 9,
+      "name": "ЩР 2-й этаж",
+      "purpose": "other",
+      "phase": "3ph",
+      "loadKW": 3.9,
+      "cosPhi": 1,
+      "protectionIds": [
+        "d-2-g9"
+      ],
+      "cableId": "c-2-g9",
+      "feedsPanelNo": 4
+    },
+    {
+      "panelNo": 3,
+      "groupNo": 1,
+      "name": "Гараж: свет",
+      "purpose": "lighting",
+      "phase": "L1",
+      "loadKW": 0.2,
+      "cosPhi": 1,
+      "protectionIds": [
+        "d-3-g1"
+      ],
+      "cableId": "c-3-g1"
+    },
+    {
+      "panelNo": 3,
+      "groupNo": 2,
+      "name": "Гараж: розетки",
+      "purpose": "sockets",
+      "phase": "L2",
+      "loadKW": 0.8,
+      "cosPhi": 1,
+      "protectionIds": [
+        "d-3-g2"
+      ],
+      "cableId": "c-3-g2"
+    },
+    {
+      "panelNo": 3,
+      "groupNo": 3,
+      "name": "Мастерская: розетка 3ф",
+      "purpose": "sockets",
+      "phase": "3ph",
+      "loadKW": 2.0,
+      "cosPhi": 1,
+      "protectionIds": [
+        "d-3-g3"
+      ],
+      "cableId": "c-3-g3"
+    },
+    {
+      "panelNo": 3,
+      "groupNo": 4,
+      "name": "Ворота",
+      "purpose": "other",
+      "phase": "L3",
+      "loadKW": 0.6,
+      "cosPhi": 1,
+      "protectionIds": [
+        "d-3-g4"
+      ],
+      "cableId": "c-3-g4"
+    },
+    {
+      "panelNo": 3,
+      "groupNo": 5,
+      "name": "Гараж: розетки 2",
+      "purpose": "sockets",
+      "phase": "L1",
+      "loadKW": 0.5,
+      "cosPhi": 1,
+      "protectionIds": [
+        "d-3-g5"
+      ],
+      "cableId": "c-3-g5"
+    },
+    {
+      "panelNo": 4,
+      "groupNo": 1,
+      "name": "Освещение 2 этажа",
+      "purpose": "lighting",
+      "phase": "L2",
+      "loadKW": 0.4,
+      "cosPhi": 1,
+      "protectionIds": [
+        "d-4-g1"
+      ],
+      "cableId": "c-4-g1"
+    },
+    {
+      "panelNo": 4,
+      "groupNo": 2,
+      "name": "Спальня 1: розетки",
+      "purpose": "sockets",
+      "phase": "L1",
+      "loadKW": 0.8,
+      "cosPhi": 1,
+      "protectionIds": [
+        "d-4-g2"
+      ],
+      "cableId": "c-4-g2"
+    },
+    {
+      "panelNo": 4,
+      "groupNo": 3,
+      "name": "Спальня 2: розетки",
+      "purpose": "sockets",
+      "phase": "L2",
+      "loadKW": 0.8,
+      "cosPhi": 1,
+      "protectionIds": [
+        "d-4-g3"
+      ],
+      "cableId": "c-4-g3"
+    },
+    {
+      "panelNo": 4,
+      "groupNo": 4,
+      "name": "Детская: розетки",
+      "purpose": "sockets",
+      "phase": "L3",
+      "loadKW": 0.8,
+      "cosPhi": 1,
+      "protectionIds": [
+        "d-4-g4"
+      ],
+      "cableId": "c-4-g4"
+    },
+    {
+      "panelNo": 4,
+      "groupNo": 5,
+      "name": "Ванная 2 этажа",
+      "purpose": "bathroom",
+      "phase": "L3",
+      "loadKW": 0.6,
+      "cosPhi": 1,
+      "protectionIds": [
+        "d-4-g5"
+      ],
+      "cableId": "c-4-g5"
+    },
+    {
+      "panelNo": 4,
+      "groupNo": 6,
+      "name": "Тёплый пол ванной",
+      "purpose": "wet",
+      "phase": "L1",
+      "loadKW": 0.5,
+      "cosPhi": 1,
+      "protectionIds": [
+        "d-4-g6"
+      ],
+      "cableId": "c-4-g6"
+    }
+  ],
+  "devices": [
+    {
+      "id": "d-1-meter",
+      "panelNo": 1,
+      "catalogRef": "acti9-meter-3ph",
+      "functionClass": "meter"
+    },
+    {
+      "id": "d-1-main",
+      "panelNo": 1,
+      "catalogRef": "easy9-switch-4p-63a",
+      "functionClass": "switchDisconnector",
+      "parentId": "d-1-meter"
+    },
+    {
+      "id": "d-1-rcd",
+      "panelNo": 1,
+      "catalogRef": "acti9-rcd-4p-63a-300ma-a-s",
+      "functionClass": "rcd",
+      "parentId": "d-1-main"
+    },
+    {
+      "id": "d-1-g1",
+      "panelNo": 1,
+      "catalogRef": "acti9-mcb-3p-c25",
+      "functionClass": "mcb",
+      "parentId": "d-1-rcd"
+    },
+    {
+      "id": "d-2-main",
+      "panelNo": 2,
+      "catalogRef": "easy9-switch-4p-63a",
+      "functionClass": "switchDisconnector"
+    },
+    {
+      "id": "d-2-spd",
+      "panelNo": 2,
+      "catalogRef": "easy9-spd-t2-3pn",
+      "functionClass": "spd",
+      "parentId": "d-2-main"
+    },
+    {
+      "id": "d-2-rcd1",
+      "panelNo": 2,
+      "catalogRef": "acti9-rcd-4p-40a-30ma-a",
+      "functionClass": "rcd",
+      "parentId": "d-2-main"
+    },
+    {
+      "id": "d-2-rcd2",
+      "panelNo": 2,
+      "catalogRef": "acti9-rcd-4p-40a-30ma-a",
+      "functionClass": "rcd",
+      "parentId": "d-2-main"
+    },
+    {
+      "id": "d-2-g1",
+      "panelNo": 2,
+      "catalogRef": "acti9-mcb-1p-c16",
+      "functionClass": "mcb",
+      "parentId": "d-2-rcd1"
+    },
+    {
+      "id": "d-2-g2",
+      "panelNo": 2,
+      "catalogRef": "acti9-mcb-1p-c16",
+      "functionClass": "mcb",
+      "parentId": "d-2-rcd1"
+    },
+    {
+      "id": "d-2-g3",
+      "panelNo": 2,
+      "catalogRef": "acti9-mcb-1p-c10",
+      "functionClass": "mcb",
+      "parentId": "d-2-main"
+    },
+    {
+      "id": "d-2-g4",
+      "panelNo": 2,
+      "catalogRef": "acti9-mcb-1p-c16",
+      "functionClass": "mcb",
+      "parentId": "d-2-rcd1"
+    },
+    {
+      "id": "d-2-g5",
+      "panelNo": 2,
+      "catalogRef": "acti9-mcb-1p-c16",
+      "functionClass": "mcb",
+      "parentId": "d-2-rcd2"
+    },
+    {
+      "id": "d-2-g6",
+      "panelNo": 2,
+      "catalogRef": "acti9-mcb-3p-c16",
+      "functionClass": "mcb",
+      "parentId": "d-2-rcd2"
+    },
+    {
+      "id": "d-2-g7",
+      "panelNo": 2,
+      "catalogRef": "acti9-mcb-1p-c10",
+      "functionClass": "mcb",
+      "parentId": "d-2-rcd2"
+    },
+    {
+      "id": "d-2-g8",
+      "panelNo": 2,
+      "catalogRef": "acti9-mcb-3p-c16",
+      "functionClass": "mcb",
+      "parentId": "d-2-main"
+    },
+    {
+      "id": "d-2-g9",
+      "panelNo": 2,
+      "catalogRef": "acti9-mcb-3p-c16",
+      "functionClass": "mcb",
+      "parentId": "d-2-main"
+    },
+    {
+      "id": "d-3-main",
+      "panelNo": 3,
+      "catalogRef": "easy9-switch-4p-63a",
+      "functionClass": "switchDisconnector"
+    },
+    {
+      "id": "d-3-rcd",
+      "panelNo": 3,
+      "catalogRef": "acti9-rcd-4p-40a-30ma-a",
+      "functionClass": "rcd",
+      "parentId": "d-3-main"
+    },
+    {
+      "id": "d-3-g1",
+      "panelNo": 3,
+      "catalogRef": "acti9-mcb-1p-c10",
+      "functionClass": "mcb",
+      "parentId": "d-3-main"
+    },
+    {
+      "id": "d-3-g2",
+      "panelNo": 3,
+      "catalogRef": "acti9-mcb-1p-c16",
+      "functionClass": "mcb",
+      "parentId": "d-3-rcd"
+    },
+    {
+      "id": "d-3-g3",
+      "panelNo": 3,
+      "catalogRef": "acti9-mcb-3p-c16",
+      "functionClass": "mcb",
+      "parentId": "d-3-rcd"
+    },
+    {
+      "id": "d-3-g4",
+      "panelNo": 3,
+      "catalogRef": "acti9-mcb-1p-c10",
+      "functionClass": "mcb",
+      "parentId": "d-3-rcd"
+    },
+    {
+      "id": "d-3-g5",
+      "panelNo": 3,
+      "catalogRef": "acti9-mcb-1p-c16",
+      "functionClass": "mcb",
+      "parentId": "d-3-rcd"
+    },
+    {
+      "id": "d-4-main",
+      "panelNo": 4,
+      "catalogRef": "easy9-switch-4p-63a",
+      "functionClass": "switchDisconnector"
+    },
+    {
+      "id": "d-4-rcd",
+      "panelNo": 4,
+      "catalogRef": "acti9-rcd-4p-40a-30ma-a",
+      "functionClass": "rcd",
+      "parentId": "d-4-main"
+    },
+    {
+      "id": "d-4-g1",
+      "panelNo": 4,
+      "catalogRef": "acti9-mcb-1p-c10",
+      "functionClass": "mcb",
+      "parentId": "d-4-main"
+    },
+    {
+      "id": "d-4-g2",
+      "panelNo": 4,
+      "catalogRef": "acti9-mcb-1p-c16",
+      "functionClass": "mcb",
+      "parentId": "d-4-rcd"
+    },
+    {
+      "id": "d-4-g3",
+      "panelNo": 4,
+      "catalogRef": "acti9-mcb-1p-c16",
+      "functionClass": "mcb",
+      "parentId": "d-4-rcd"
+    },
+    {
+      "id": "d-4-g4",
+      "panelNo": 4,
+      "catalogRef": "acti9-mcb-1p-c16",
+      "functionClass": "mcb",
+      "parentId": "d-4-rcd"
+    },
+    {
+      "id": "d-4-g5",
+      "panelNo": 4,
+      "catalogRef": "acti9-rcbo-1pn-c16-30ma-a",
+      "functionClass": "rcbo",
+      "parentId": "d-4-main"
+    },
+    {
+      "id": "d-4-g6",
+      "panelNo": 4,
+      "catalogRef": "acti9-rcbo-1pn-c16-30ma-a",
+      "functionClass": "rcbo",
+      "parentId": "d-4-main"
+    }
+  ],
+  "cables": [
+    {
+      "id": "c-feed",
+      "panelNo": 1,
+      "type": "AXMK",
+      "cores": 4,
+      "sectionMm2": 16,
+      "lengthM": 15,
+      "from": "Сеть",
+      "to": "Уличный ввод / учёт"
+    },
+    {
+      "id": "c-1-g1",
+      "panelNo": 1,
+      "groupNo": 1,
+      "type": "NYY-J",
+      "cores": 5,
+      "sectionMm2": 6,
+      "lengthM": 25,
+      "from": "Уличный ввод / учёт",
+      "to": "ГРЩ в доме"
+    },
+    {
+      "id": "c-2-g1",
+      "panelNo": 2,
+      "groupNo": 1,
+      "type": "NYM-J",
+      "cores": 3,
+      "sectionMm2": 2.5,
+      "lengthM": 12,
+      "from": "ГРЩ в доме",
+      "to": "Кухня: розетки"
+    },
+    {
+      "id": "c-2-g2",
+      "panelNo": 2,
+      "groupNo": 2,
+      "type": "NYM-J",
+      "cores": 3,
+      "sectionMm2": 2.5,
+      "lengthM": 18,
+      "from": "ГРЩ в доме",
+      "to": "Гостиная: розетки"
+    },
+    {
+      "id": "c-2-g3",
+      "panelNo": 2,
+      "groupNo": 3,
+      "type": "NYM-J",
+      "cores": 3,
+      "sectionMm2": 1.5,
+      "lengthM": 30,
+      "from": "ГРЩ в доме",
+      "to": "Освещение 1 этажа"
+    },
+    {
+      "id": "c-2-g4",
+      "panelNo": 2,
+      "groupNo": 4,
+      "type": "NYM-J",
+      "cores": 3,
+      "sectionMm2": 2.5,
+      "lengthM": 10,
+      "from": "ГРЩ в доме",
+      "to": "Стиральная машина"
+    },
+    {
+      "id": "c-2-g5",
+      "panelNo": 2,
+      "groupNo": 5,
+      "type": "NYM-J",
+      "cores": 3,
+      "sectionMm2": 2.5,
+      "lengthM": 8,
+      "from": "ГРЩ в доме",
+      "to": "Бойлер"
+    },
+    {
+      "id": "c-2-g6",
+      "panelNo": 2,
+      "groupNo": 6,
+      "type": "NYM-J",
+      "cores": 5,
+      "sectionMm2": 2.5,
+      "lengthM": 10,
+      "from": "ГРЩ в доме",
+      "to": "Плита"
+    },
+    {
+      "id": "c-2-g7",
+      "panelNo": 2,
+      "groupNo": 7,
+      "type": "NYM-J",
+      "cores": 3,
+      "sectionMm2": 1.5,
+      "lengthM": 25,
+      "from": "ГРЩ в доме",
+      "to": "Улица: свет и розетки"
+    },
+    {
+      "id": "c-2-g8",
+      "panelNo": 2,
+      "groupNo": 8,
+      "type": "NYM-J",
+      "cores": 5,
+      "sectionMm2": 6,
+      "lengthM": 20,
+      "from": "ГРЩ в доме",
+      "to": "ЩР гараж"
+    },
+    {
+      "id": "c-2-g9",
+      "panelNo": 2,
+      "groupNo": 9,
+      "type": "NYM-J",
+      "cores": 5,
+      "sectionMm2": 6,
+      "lengthM": 15,
+      "from": "ГРЩ в доме",
+      "to": "ЩР 2-й этаж"
+    },
+    {
+      "id": "c-3-g1",
+      "panelNo": 3,
+      "groupNo": 1,
+      "type": "NYM-J",
+      "cores": 3,
+      "sectionMm2": 1.5,
+      "lengthM": 15,
+      "from": "ЩР гараж",
+      "to": "Гараж: свет"
+    },
+    {
+      "id": "c-3-g2",
+      "panelNo": 3,
+      "groupNo": 2,
+      "type": "NYM-J",
+      "cores": 3,
+      "sectionMm2": 2.5,
+      "lengthM": 15,
+      "from": "ЩР гараж",
+      "to": "Гараж: розетки"
+    },
+    {
+      "id": "c-3-g3",
+      "panelNo": 3,
+      "groupNo": 3,
+      "type": "NYM-J",
+      "cores": 5,
+      "sectionMm2": 2.5,
+      "lengthM": 10,
+      "from": "ЩР гараж",
+      "to": "Мастерская: розетка 3ф"
+    },
+    {
+      "id": "c-3-g4",
+      "panelNo": 3,
+      "groupNo": 4,
+      "type": "NYM-J",
+      "cores": 3,
+      "sectionMm2": 1.5,
+      "lengthM": 12,
+      "from": "ЩР гараж",
+      "to": "Ворота"
+    },
+    {
+      "id": "c-3-g5",
+      "panelNo": 3,
+      "groupNo": 5,
+      "type": "NYM-J",
+      "cores": 3,
+      "sectionMm2": 2.5,
+      "lengthM": 15,
+      "from": "ЩР гараж",
+      "to": "Гараж: розетки 2"
+    },
+    {
+      "id": "c-4-g1",
+      "panelNo": 4,
+      "groupNo": 1,
+      "type": "NYM-J",
+      "cores": 3,
+      "sectionMm2": 1.5,
+      "lengthM": 25,
+      "from": "ЩР 2-й этаж",
+      "to": "Освещение 2 этажа"
+    },
+    {
+      "id": "c-4-g2",
+      "panelNo": 4,
+      "groupNo": 2,
+      "type": "NYM-J",
+      "cores": 3,
+      "sectionMm2": 2.5,
+      "lengthM": 15,
+      "from": "ЩР 2-й этаж",
+      "to": "Спальня 1: розетки"
+    },
+    {
+      "id": "c-4-g3",
+      "panelNo": 4,
+      "groupNo": 3,
+      "type": "NYM-J",
+      "cores": 3,
+      "sectionMm2": 2.5,
+      "lengthM": 18,
+      "from": "ЩР 2-й этаж",
+      "to": "Спальня 2: розетки"
+    },
+    {
+      "id": "c-4-g4",
+      "panelNo": 4,
+      "groupNo": 4,
+      "type": "NYM-J",
+      "cores": 3,
+      "sectionMm2": 2.5,
+      "lengthM": 20,
+      "from": "ЩР 2-й этаж",
+      "to": "Детская: розетки"
+    },
+    {
+      "id": "c-4-g5",
+      "panelNo": 4,
+      "groupNo": 5,
+      "type": "NYM-J",
+      "cores": 3,
+      "sectionMm2": 2.5,
+      "lengthM": 12,
+      "from": "ЩР 2-й этаж",
+      "to": "Ванная 2 этажа"
+    },
+    {
+      "id": "c-4-g6",
+      "panelNo": 4,
+      "groupNo": 6,
+      "type": "NYM-J",
+      "cores": 3,
+      "sectionMm2": 2.5,
+      "lengthM": 10,
+      "from": "ЩР 2-й этаж",
+      "to": "Тёплый пол ванной"
+    }
+  ],
+  "loadPoints": [],
+  "rooms": []
+}

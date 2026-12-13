@@ -5,7 +5,8 @@
   import { findItem } from '../../catalog/catalog';
   import { SERIES } from '../../catalog/types';
   import { i18n, t, tk } from '../../i18n/i18n.svelte';
-  import type { Curve, DeviceParams, GroupPhase, GroupPurpose, Poles, RcdType } from '../../model/types';
+  import type { Curve, DeviceParams, GroupPhase, GroupPurpose, PanelRole, Poles, RcdType } from '../../model/types';
+  import { panelDescendants, panelTree } from '../../schema/panels';
   import { groupCurrent, round1 } from '../../schema/calc';
   import { allowedNext, allowedNextIn, fitsPhases, setParent } from '../../schema/edit';
   import { byId, cableOf, groupDevice, params, possibleParents } from '../../schema/topology';
@@ -35,6 +36,9 @@
       (v) => v.panelNo === editor.panelNo && ((device && v.deviceId === device.id) || (group && v.groupNo === group.groupNo)),
     ),
   );
+  const ROLES: PanelRole[] = ['input', 'main', 'distribution'];
+  const tree = $derived(panelTree(project));
+  const parentOptions = $derived(project.panels.filter((p) => p.panelNo !== panel.panelNo && !panelDescendants(project, panel.panelNo).includes(p.panelNo)));
   const feeder = $derived(panel.feederCableId ? project.cables.find((c) => c.id === panel.feederCableId) : undefined);
 
   const PURPOSES: GroupPurpose[] = ['lighting', 'sockets', 'kitchen', 'stove', 'washer', 'bathroom', 'boiler', 'wet', 'outdoor', 'other'];
@@ -108,7 +112,21 @@
   {:else if sel.kind === 'start'}
     <h3>{t('panel.settings')}</h3>
     <div class="form">
-      <label>{t('panel.name')}<input value={panel.name} oninput={(e) => { panel.name = e.currentTarget.value; editor.changed(); }} /></label>
+      <label>{t('panel.name')}<input value={panel.name} oninput={(e) => { panel.name = e.currentTarget.value; const fg = project.groups.find((g) => g.feedsPanelNo === panel.panelNo); if (fg) fg.name = panel.name; editor.changed(); }} /></label>
+      <div class="grid2">
+        <label>{t('panel.role')}
+          <select value={panel.role} onchange={(e) => { panel.role = e.currentTarget.value as PanelRole; editor.changed(); }}>
+            {#each ROLES as r (r)}<option value={r}>{t(`panel.role.${r}`)}</option>{/each}
+          </select>
+        </label>
+        <label>{t('panel.room')}<input value={panel.room ?? ''} oninput={(e) => { const v = e.currentTarget.value; if (v) panel.room = v; else delete panel.room; editor.changed(); }} /></label>
+      </div>
+      <label>{t('panel.parent')}
+        <select value={panel.parentPanelNo ?? ''} onchange={(e) => { const v = e.currentTarget.value; editor.setPanelParent(panel.panelNo, v === '' ? undefined : Number(v)); }}>
+          <option value="">{t('panel.parentNone')}</option>
+          {#each parentOptions as p (p.panelNo)}<option value={p.panelNo}>{p.panelNo}. {p.name}</option>{/each}
+        </select>
+      </label>
       <label>{t('panel.enclosure')}
         <select value={panel.enclosureRef ?? ''} onchange={(e) => { const v = e.currentTarget.value; if (v) panel.enclosureRef = v; else delete panel.enclosureRef; editor.changed(); }}>
           <option value="">{t('panel.noEnclosure')}</option>
@@ -121,7 +139,8 @@
         <label>{t('panel.earthR')}<input inputmode="decimal" value={project.earthResistanceOhm ?? ''} oninput={(e) => { const v = num(e.currentTarget.value); if (v === undefined) delete project.earthResistanceOhm; else project.earthResistanceOhm = v; editor.changed(); }} /></label>
       {/if}
       <fieldset>
-        <legend>{t('panel.feeder')}</legend>
+        <legend>{t('panel.feeder')}{feeder ? ` ${editor.designations.get(feeder.id) ?? ''}` : ''}</legend>
+        {#if panel.parentPanelNo !== undefined}<p class="small muted">{t('panel.feederNote')}</p>{/if}
         <div class="grid2">
           <label>{t('group.cableType')}<input value={feeder?.type ?? ''} oninput={(e) => { ensureFeeder().type = e.currentTarget.value; editor.changed(); }} /></label>
           <label>{t('group.cores')}<input inputmode="numeric" value={feeder?.cores ?? ''} oninput={(e) => { ensureFeeder().cores = num(e.currentTarget.value) ?? 3; editor.changed(); }} /></label>
@@ -130,6 +149,21 @@
         </div>
       </fieldset>
     </div>
+    <div class="tree">
+      <p class="small"><b>{t('panel.tree')}</b></p>
+      <ul>
+        {#each tree as n (n.panel.panelNo)}
+          {@const fc = n.panel.feederCableId ? editor.designations.get(n.panel.feederCableId) : undefined}
+          <li style:padding-left="{n.depth * 14}px">
+            <button class="link" class:cur={n.panel.panelNo === panel.panelNo} onclick={() => { editor.openPanel(n.panel.panelNo); editor.selection = { kind: 'start' }; }}>{n.panel.panelNo}. {n.panel.name}</button>
+            {#if n.panel.parentPanelNo !== undefined}<span class="small muted"> — {t('panel.fedBy', { n: n.panel.parentPanelNo, cable: fc ?? '—' })}</span>{/if}
+          </li>
+        {/each}
+      </ul>
+    </div>
+    {#if project.panels.length > 1}
+      <div class="row end"><button class="ghost danger" onclick={() => { if (confirm(t('panel.removeConfirm', { n: panel.panelNo }))) editor.removePanel(panel.panelNo); }}>{t('panel.remove')}</button></div>
+    {/if}
   {:else if device}
     <h3>
       <span class="num">{editor.designations.get(device.id) ?? ''}</span>
@@ -213,6 +247,11 @@
     {@const cable = cableOf(project, group)}
     {@const current = groupCurrent(group)}
     <h3>{t('group.no')} {group.groupNo} · {group.name || t('group.unnamed', { n: group.groupNo })}</h3>
+    {#if group.feedsPanelNo !== undefined}
+      {@const fed = group.feedsPanelNo}
+      <p class="small feeds">{t('group.feeds', { n: fed })}
+        <button class="link" onclick={() => editor.openPanel(fed)}>{t('group.openPanel', { n: fed })}</button></p>
+    {/if}
     <div class="form">
       <label>{t('group.name')}<input id="insp-group-name" value={group.name} oninput={(e) => { group.name = e.currentTarget.value; if (cable) cable.to = group.name; editor.changed(); }} /></label>
       <div class="grid2">
@@ -228,7 +267,7 @@
             </select>
           </label>
         {/if}
-        <label>{t('group.load')}<input inputmode="decimal" value={group.loadKW ?? ''} placeholder={t('group.loadEmpty')} oninput={(e) => { const v = num(e.currentTarget.value); if (v === undefined) delete group.loadKW; else group.loadKW = v; editor.changed(); }} /></label>
+        <label>{t('group.load')}<input inputmode="decimal" disabled={group.feedsPanelNo !== undefined} value={group.loadKW ?? ''} placeholder={t('group.loadEmpty')} oninput={(e) => { const v = num(e.currentTarget.value); if (v === undefined) delete group.loadKW; else group.loadKW = v; editor.changed(); }} /></label>
         <label>{t('group.cos')}<input inputmode="decimal" value={group.cosPhi ?? ''} oninput={(e) => { const v = num(e.currentTarget.value); if (v === undefined) delete group.cosPhi; else group.cosPhi = v; editor.changed(); }} /></label>
       </div>
       <p class="small">{t('group.current')}: <b>{current !== undefined ? round1(current) : '—'}</b></p>
@@ -304,5 +343,8 @@
   .viol .error { color: #b3261e; }
   .warn-text { color: #9a5b00; }
   .small-btn { min-height: 32px; padding: 4px 10px; font-size: .85rem; }
+  .feeds { background: #e7eef6; padding: 6px 8px; border-radius: 6px; margin: 0; }
+  .tree ul { list-style: none; margin: 0; padding: 0; }
+  .tree .cur { font-weight: 700; }
   .next { border-top: 1px solid var(--line); padding-top: 8px; }
 </style>

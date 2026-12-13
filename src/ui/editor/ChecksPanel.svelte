@@ -2,6 +2,8 @@
   import { t, tk } from '../../i18n/i18n.svelte';
   import { catalog } from '../../catalog/catalogStore.svelte';
   import { railFill } from '../../schema/rails';
+  import { GOST_CODES, markingWarnings } from '../../schema/marking';
+  import type { FunctionClass } from '../../model/types';
   import type { Editor } from './editor.svelte';
   import { num } from './format';
 
@@ -9,6 +11,14 @@
   const project = $derived(editor.project);
   const errors = $derived(editor.violations.filter((v) => v.level === 'error').length);
   const warnings = $derived(editor.violations.length - errors);
+  const latin = $derived(markingWarnings(project));
+  const CODE_CLASSES = (Object.keys(GOST_CODES) as FunctionClass[]).filter((fc) => GOST_CODES[fc]);
+  function setCode(fc: FunctionClass, v: string) {
+    const codes = (project.settings.customCodes ??= {});
+    if (v.trim()) codes[fc] = v.trim();
+    else delete codes[fc];
+    editor.changed();
+  }
   const fill = $derived(railFill(project, editor.panelNo, catalog.items));
 
   const waived = $derived(project.groups.filter((g) => g.panelNo === editor.panelNo && g.rcdWaived).map((g) => g.groupNo));
@@ -35,11 +45,33 @@
       {/each}
     </ul>
   {/if}
+  {#if latin.length > 0}
+    <p class="small latin">{t('marking.warnings', { list: latin.slice(0, 8).map((w) => w.value).join(', ') + (latin.length > 8 ? ` … +${latin.length - 8}` : '') })}</p>
+  {/if}
   {#if waived.length > 0}
     <p class="small waived">{t('checks.rcdWaived', { groups: waived.join(', ') })}</p>
   {/if}
   {#if fill.capacity}
     <p class="small">{t('panel.fill', { used: fill.used, capacity: fill.capacity, fill: Math.round(fill.fill * 100) })}</p>
+  {/if}
+
+  {#if project.markingProfile === 'custom'}
+    <details open>
+      <summary>{t('marking.custom')}</summary>
+      <p class="small muted">{t('marking.customNote')}</p>
+      <table>
+        <thead><tr><th></th><th>ГОСТ</th><th>{t('marking.code')}</th></tr></thead>
+        <tbody>
+          {#each CODE_CLASSES as fc (fc)}
+            <tr>
+              <td class="small">{tk(`fc.${fc}`)}</td>
+              <td class="num">{GOST_CODES[fc]}</td>
+              <td><input value={project.settings.customCodes?.[fc] ?? ''} placeholder={GOST_CODES[fc]} oninput={(e) => setCode(fc, e.currentTarget.value)} /></td>
+            </tr>
+          {/each}
+        </tbody>
+      </table>
+    </details>
   {/if}
 
   <details>
@@ -70,4 +102,5 @@
   table { border-collapse: collapse; }
   td { padding: 2px 4px; }
   td input { width: 90px; min-height: 34px; }
+  .latin { color: #9a5b00; }
 </style>

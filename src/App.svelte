@@ -12,6 +12,7 @@
   import { loadCatalog } from './catalog/catalogStore.svelte';
   import CatalogView from './ui/catalog/CatalogView.svelte';
   import ProjectEditor from './ui/editor/ProjectEditor.svelte';
+  import { fillFromSample, sampleInput, type SampleId } from './registry/samples';
 
   type View = { kind: 'list' } | { kind: 'create' } | { kind: 'catalog' } | { kind: 'project'; project: Project };
 
@@ -34,6 +35,23 @@
       view = { kind: 'project', project };
     } catch (e) {
       error = String(e);
+    }
+  }
+
+  let sample = $state<'' | SampleId>('');
+  async function createSample(id: SampleId) {
+    error = '';
+    try {
+      const created = await projects.create(sampleInput(id, t(`sample.${id}`)));
+      const project = await projects.save(fillFromSample(created, id));
+      notice = t('projects.created', { number: displayNumber(project.number) });
+      await refresh();
+      scheduleSync();
+      view = { kind: 'project', project };
+    } catch (e) {
+      error = String(e);
+    } finally {
+      sample = '';
     }
   }
 
@@ -105,6 +123,11 @@
         <h2>{t('projects.title')}</h2>
         <span class="row">
           <button class="ghost" onclick={() => { notice = ''; view = { kind: 'catalog' }; }}>{t('nav.catalog')}</button>
+          <select class="sample" aria-label={t('sample.create')} bind:value={sample} onchange={() => sample && createSample(sample)}>
+            <option value="">{t('sample.create')}</option>
+            <option value="apartment">{t('sample.apartment')}</option>
+            <option value="house">{t('sample.house')}</option>
+          </select>
           <button class="primary" onclick={() => { notice = ''; view = { kind: 'create' }; }}>
             + {t('projects.new')}
           </button>

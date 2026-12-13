@@ -369,7 +369,7 @@
       <rect x={layout.inputX - 50} y={layout.inputY - 62} width="100" height="26" rx="4" class="box" />
       <text x={layout.inputX} y={layout.inputY - 45} text-anchor="middle" class="t-small b">{t('panel.start')}</text>
       {#if feeder}
-        <text x={layout.inputX + 56} y={layout.inputY - 45} class="t-small">{feeder.type} {feeder.cores}×{feeder.sectionMm2}{feeder.lengthM ? `, ${feeder.lengthM} м` : ''}</text>
+        <text x={layout.inputX + 56} y={layout.inputY - 45} class="t-small">{panel?.parentPanelNo !== undefined ? `${editor.designations.get(feeder.id) ?? ''} ← ${t('panel.select').toLowerCase()} ${panel.parentPanelNo} · ` : ''}{feeder.type} {feeder.cores}×{feeder.sectionMm2}{feeder.lengthM ? `, ${feeder.lengthM} м` : ''}</text>
       {/if}
       <line x1={layout.inputX} y1={layout.inputY - 36} x2={layout.inputX} y2={layout.inputY - 26} class="wire" />
     </g>
@@ -461,9 +461,13 @@
         <rect x={g.x - COL_W / 2 + 4} y={g.y + 6} width={COL_W - 8} height="112" rx="4" class="box" />
         <text x={g.x - COL_W / 2 + 10} y={g.y + 22} class="t-small b">{g.group.groupNo}. {cable ? (editor.designations.get(cable.id) ?? '') : ''}</text>
         <text x={g.x - COL_W / 2 + 10} y={g.y + 36} class="t-small">{clip(g.group.name || t('group.unnamed', { n: g.group.groupNo }), 18)}</text>
-        <text x={g.x - COL_W / 2 + 10} y={g.y + 50} class="t-small">{clip(tk(`purpose.${g.group.purpose}`), 18)}</text>
+        {#if g.group.feedsPanelNo !== undefined}
+          <text x={g.x - COL_W / 2 + 10} y={g.y + 50} class="t-small b feed">{t('diagram.toPanel', { n: g.group.feedsPanelNo })}</text>
+        {:else}
+          <text x={g.x - COL_W / 2 + 10} y={g.y + 50} class="t-small">{clip(tk(`purpose.${g.group.purpose}`), 18)}</text>
+        {/if}
         <text x={g.x - COL_W / 2 + 10} y={g.y + 64} class="t-small">P {g.group.loadKW ?? '—'} кВт · I {i !== undefined ? round1(i) : '—'} А</text>
-        <text x={g.x - COL_W / 2 + 10} y={g.y + 78} class="t-small">{project.phases === 3 ? g.group.phase : 'L1'}</text>
+        <text x={g.x - COL_W / 2 + 10} y={g.y + 78} class="t-small">{project.phases === 3 ? (g.group.phase === '3ph' ? '3ф' : g.group.phase) : 'L1'}</text>
         {#if cable}
           <text x={g.x - COL_W / 2 + 10} y={g.y + 92} class="t-small">{clip(`${cable.type} ${cable.cores}×${cable.sectionMm2}`, 18)}</text>
           <text x={g.x - COL_W / 2 + 10} y={g.y + 106} class="t-small">{cable.lengthM !== undefined ? `${cable.lengthM} м` : '— м'}</text>
@@ -516,4 +520,5 @@
   .dev, .grp { cursor: grab; }
   .dragging .dev, .dragging .grp { cursor: grabbing; }
   .error .badge { fill: #b3261e; }
+  .feed { fill: #1f4e79; }
 </style>
