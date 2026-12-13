@@ -4,15 +4,16 @@
   import { LANGS } from './i18n/lang';
   import type { IndexEntry, Lang, NewProjectInput, Project } from './model/types';
   import { projects } from './services';
-  import type { ProjectPatch } from './registry/projectService';
   import { scheduleSync, startSync, sync } from './sync/syncController.svelte';
   import { displayNumber } from './ui/format';
   import PwaStatus from './ui/PwaStatus.svelte';
   import SyncPanel from './ui/SyncPanel.svelte';
   import ProjectForm from './ui/ProjectForm.svelte';
-  import ProjectCard from './ui/ProjectCard.svelte';
+  import { loadCatalog } from './catalog/catalogStore.svelte';
+  import CatalogView from './ui/catalog/CatalogView.svelte';
+  import ProjectEditor from './ui/editor/ProjectEditor.svelte';
 
-  type View = { kind: 'list' } | { kind: 'create' } | { kind: 'project'; project: Project };
+  type View = { kind: 'list' } | { kind: 'create' } | { kind: 'catalog' } | { kind: 'project'; project: Project };
 
   let view = $state<View>({ kind: 'list' });
   let entries = $state<IndexEntry[]>([]);
@@ -50,13 +51,6 @@
     view = { kind: 'list' };
   }
 
-  async function save(id: string, patch: ProjectPatch) {
-    const project = await projects.update(id, patch);
-    if (project) view = { kind: 'project', project };
-    await refresh();
-    scheduleSync();
-  }
-
   // Reload what is on screen after a sync brought changes (new number, edits, deletions).
   $effect(() => {
     if (sync.revision === 0) return;
@@ -80,6 +74,7 @@
   onMount(() => {
     document.documentElement.lang = i18n.lang;
     void refresh();
+    void loadCatalog();
     return startSync();
   });
 </script>
@@ -108,9 +103,12 @@
     <section>
       <div class="row">
         <h2>{t('projects.title')}</h2>
-        <button class="primary" onclick={() => { notice = ''; view = { kind: 'create' }; }}>
-          + {t('projects.new')}
-        </button>
+        <span class="row">
+          <button class="ghost" onclick={() => { notice = ''; view = { kind: 'catalog' }; }}>{t('nav.catalog')}</button>
+          <button class="primary" onclick={() => { notice = ''; view = { kind: 'create' }; }}>
+            + {t('projects.new')}
+          </button>
+        </span>
       </div>
       {#if entries.length === 0}
         <p class="muted">{t('projects.empty')}</p>
@@ -131,14 +129,18 @@
       {/if}
       <p class="muted small">{t('app.storageLocal')}</p>
     </section>
+  {:else if view.kind === 'catalog'}
+    <CatalogView onback={() => (view = { kind: 'list' })} />
   {:else if view.kind === 'create'}
     <ProjectForm defaultDocLang={i18n.lang} onsubmit={create} oncancel={() => (view = { kind: 'list' })} />
   {:else}
-    <ProjectCard
+    {#key view.project.id}
+    <ProjectEditor
       project={view.project}
+      onsaved={() => void refresh()}
       onback={() => { notice = ''; view = { kind: 'list' }; }}
-      onsave={(patch) => view.kind === 'project' && save(view.project.id, patch)}
       ondelete={() => view.kind === 'project' && remove(view.project)}
     />
+    {/key}
   {/if}
 </main>

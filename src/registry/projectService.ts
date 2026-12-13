@@ -5,6 +5,7 @@ import {
   type Project,
   type Uuid,
 } from '../model/types';
+import { defaultPanel, defaultSettings } from '../model/defaults';
 import type { StorageAdapter } from '../storage/StorageAdapter';
 import { activeEntries, allocateDraftNumber, allocateProjectNumber } from './numbering';
 
@@ -70,7 +71,8 @@ export class ProjectService {
       createdAt: stamp,
       updatedAt: stamp,
       schemaVersion: SCHEMA_VERSION,
-      panels: [],
+      settings: defaultSettings(),
+      panels: [defaultPanel()],
       groups: [],
       devices: [],
       cables: [],
@@ -96,6 +98,21 @@ export class ProjectService {
       index: {
         ...index,
         projects: index.projects.map((p) => (p.id === id ? { ...p, name: next.name, updatedAt: stamp } : p)),
+      },
+      result: undefined,
+    }));
+    return next;
+  }
+
+  /** Saves the whole project (editor); bumps updatedAt and the registry entry. Returns the saved copy. */
+  async save(project: Project): Promise<Project> {
+    const stamp = this.now().toISOString();
+    const next: Project = { ...project, updatedAt: stamp };
+    await this.storage.writeProject(next);
+    await this.storage.updateIndex((index) => ({
+      index: {
+        ...index,
+        projects: index.projects.map((p) => (p.id === project.id ? { ...p, name: next.name, updatedAt: stamp } : p)),
       },
       result: undefined,
     }));

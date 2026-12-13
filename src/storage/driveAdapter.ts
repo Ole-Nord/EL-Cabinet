@@ -1,4 +1,6 @@
 import type { DriveApi, DriveFile } from '../drive/driveApi';
+import { emptyUserCatalog } from '../catalog/catalog';
+import type { UserCatalogFile } from '../catalog/types';
 import { migrateIndex, migrateProject } from '../model/migrations';
 import type { Project, ProjectIndex, Uuid } from '../model/types';
 import type { RemoteStorageAdapter } from './StorageAdapter';
@@ -14,6 +16,7 @@ import type { RemoteStorageAdapter } from './StorageAdapter';
 
 export const ROOT_FOLDER = 'PanelDesigner';
 const INDEX_NAME = 'index.json';
+const CATALOG_NAME = 'catalog.json';
 const SUBFOLDERS = ['projects', 'catalog', 'assets'] as const;
 
 export class IndexWriteConflictError extends Error {
@@ -134,6 +137,23 @@ export class DriveStorageAdapter implements RemoteStorageAdapter {
 
   async writeProject(project: Project): Promise<void> {
     await this.writeProjectVersioned(project);
+  }
+
+  private async catalogFile(): Promise<DriveFile | undefined> {
+    const { catalog } = await this.ensureFolders();
+    return (await this.api.listFiles(catalog)).find((f) => f.name === CATALOG_NAME);
+  }
+
+  async readCatalog(): Promise<UserCatalogFile> {
+    const file = await this.catalogFile();
+    return file ? ((await this.api.readJson(file.id)) as UserCatalogFile) : emptyUserCatalog();
+  }
+
+  async writeCatalog(data: UserCatalogFile): Promise<void> {
+    const { catalog } = await this.ensureFolders();
+    const file = await this.catalogFile();
+    if (file) await this.api.updateJson(file.id, data);
+    else await this.api.createJson(catalog, CATALOG_NAME, data);
   }
 
   /** Moves the file to Drive's trash (recoverable for 30 days). */

@@ -298,3 +298,17 @@ describe('upgrade from the first stage-2 build', () => {
     expect([r.conflicts.length, r.uploaded]).toEqual([0, 1]);
   });
 });
+
+describe('user catalog sync', () => {
+  it('a catalog item added on the PC reaches the phone', async () => {
+    const pc = device();
+    const phone = device();
+    await pc.local.writeCatalog({ schemaVersion: 1, updatedAt: clock.toISOString(), items: [] });
+    const { BASE_CATALOG } = await import('../src/catalog/baseCatalog');
+    await pc.local.writeCatalog({ schemaVersion: 1, updatedAt: '2026-12-13T10:05:00.000Z', items: [{ ...BASE_CATALOG[0]!, article: 'X1', user: true }] });
+    await pc.engine.run();
+    const r = await phone.engine.run();
+    expect(r.catalogDownloaded).toBe(true);
+    expect((await phone.local.readCatalog()).items[0]?.article).toBe('X1');
+  });
+});

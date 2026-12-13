@@ -1,0 +1,408 @@
+{
+  "id": "fixture-apartment",
+  "number": "2026-900",
+  "name": "Квартира (эталон)",
+  "address": "",
+  "client": "",
+  "earthingSystem": "TN-C-S",
+  "phases": 1,
+  "markingProfile": "gost",
+  "prefixScheme": "none",
+  "docLanguage": "ru",
+  "createdAt": "2026-12-13T10:00:00.000Z",
+  "updatedAt": "2026-12-13T10:00:00.000Z",
+  "schemaVersion": 2,
+  "earthResistanceOhm": 10,
+  "settings": {
+    "cableTable": [
+      {
+        "sectionMm2": 1.5,
+        "maxBreakerA": 10
+      },
+      {
+        "sectionMm2": 2.5,
+        "maxBreakerA": 16
+      },
+      {
+        "sectionMm2": 4,
+        "maxBreakerA": 20
+      },
+      {
+        "sectionMm2": 6,
+        "maxBreakerA": 32
+      },
+      {
+        "sectionMm2": 10,
+        "maxBreakerA": 40
+      },
+      {
+        "sectionMm2": 16,
+        "maxBreakerA": 63
+      }
+    ]
+  },
+  "panels": [
+    {
+      "panelNo": 1,
+      "name": "Щит квартиры",
+      "role": "main",
+      "enclosureRef": "resi9-enclosure-2x13",
+      "feederCableId": "c-feed",
+      "iscKA": 6
+    }
+  ],
+  "groups": [
+    {
+      "panelNo": 1,
+      "groupNo": 1,
+      "name": "Освещение: комнаты",
+      "purpose": "lighting",
+      "phase": "L1",
+      "loadKW": 0.3,
+      "cosPhi": 1,
+      "protectionIds": [
+        "d-g1"
+      ],
+      "cableId": "c-g1"
+    },
+    {
+      "panelNo": 1,
+      "groupNo": 2,
+      "name": "Освещение: кухня, коридор, ванная",
+      "purpose": "lighting",
+      "phase": "L1",
+      "loadKW": 0.2,
+      "cosPhi": 1,
+      "protectionIds": [
+        "d-g2"
+      ],
+      "cableId": "c-g2"
+    },
+    {
+      "panelNo": 1,
+      "groupNo": 3,
+      "name": "Розетки: гостиная",
+      "purpose": "sockets",
+      "phase": "L1",
+      "loadKW": 0.8,
+      "cosPhi": 1,
+      "protectionIds": [
+        "d-g3"
+      ],
+      "cableId": "c-g3"
+    },
+    {
+      "panelNo": 1,
+      "groupNo": 4,
+      "name": "Розетки: спальня",
+      "purpose": "sockets",
+      "phase": "L1",
+      "loadKW": 0.8,
+      "cosPhi": 1,
+      "protectionIds": [
+        "d-g4"
+      ],
+      "cableId": "c-g4"
+    },
+    {
+      "panelNo": 1,
+      "groupNo": 5,
+      "name": "Розетки: кухня",
+      "purpose": "kitchen",
+      "phase": "L1",
+      "loadKW": 1.2,
+      "cosPhi": 1,
+      "protectionIds": [
+        "d-g5"
+      ],
+      "cableId": "c-g5"
+    },
+    {
+      "panelNo": 1,
+      "groupNo": 6,
+      "name": "Стиральная машина",
+      "purpose": "washer",
+      "phase": "L1",
+      "loadKW": 1.8,
+      "cosPhi": 1,
+      "protectionIds": [
+        "d-g6"
+      ],
+      "cableId": "c-g6"
+    },
+    {
+      "panelNo": 1,
+      "groupNo": 7,
+      "name": "Плита",
+      "purpose": "stove",
+      "phase": "L1",
+      "loadKW": 5.0,
+      "cosPhi": 1,
+      "protectionIds": [
+        "d-g7"
+      ],
+      "cableId": "c-g7"
+    },
+    {
+      "panelNo": 1,
+      "groupNo": 8,
+      "name": "Бойлер",
+      "purpose": "boiler",
+      "phase": "L1",
+      "loadKW": 1.5,
+      "cosPhi": 1,
+      "protectionIds": [
+        "d-g8"
+      ],
+      "cableId": "c-g8"
+    },
+    {
+      "panelNo": 1,
+      "groupNo": 9,
+      "name": "Ванная: розетка, тёплый пол",
+      "purpose": "bathroom",
+      "phase": "L1",
+      "loadKW": 0.8,
+      "cosPhi": 1,
+      "protectionIds": [
+        "d-g9"
+      ],
+      "cableId": "c-g9"
+    },
+    {
+      "panelNo": 1,
+      "groupNo": 10,
+      "name": "Посудомоечная машина",
+      "purpose": "kitchen",
+      "phase": "L1",
+      "loadKW": 1.2,
+      "cosPhi": 1,
+      "protectionIds": [
+        "d-g10"
+      ],
+      "cableId": "c-g10"
+    }
+  ],
+  "devices": [
+    {
+      "id": "d-main",
+      "panelNo": 1,
+      "catalogRef": "easy9-switch-2p-63a",
+      "functionClass": "switchDisconnector"
+    },
+    {
+      "id": "d-spd",
+      "panelNo": 1,
+      "catalogRef": "easy9-spd-t2-1pn",
+      "functionClass": "spd",
+      "parentId": "d-main"
+    },
+    {
+      "id": "d-rcd1",
+      "panelNo": 1,
+      "catalogRef": "resi9-rcd-2p-40a-30ma-a",
+      "functionClass": "rcd",
+      "parentId": "d-main"
+    },
+    {
+      "id": "d-rcd2",
+      "panelNo": 1,
+      "catalogRef": "resi9-rcd-2p-40a-30ma-a",
+      "functionClass": "rcd",
+      "parentId": "d-main"
+    },
+    {
+      "id": "d-g1",
+      "panelNo": 1,
+      "catalogRef": "resi9-mcb-1p-c10",
+      "functionClass": "mcb",
+      "parentId": "d-main"
+    },
+    {
+      "id": "d-g2",
+      "panelNo": 1,
+      "catalogRef": "resi9-mcb-1p-c10",
+      "functionClass": "mcb",
+      "parentId": "d-main"
+    },
+    {
+      "id": "d-g3",
+      "panelNo": 1,
+      "catalogRef": "resi9-mcb-1p-c16",
+      "functionClass": "mcb",
+      "parentId": "d-rcd1"
+    },
+    {
+      "id": "d-g4",
+      "panelNo": 1,
+      "catalogRef": "resi9-mcb-1p-c16",
+      "functionClass": "mcb",
+      "parentId": "d-rcd1"
+    },
+    {
+      "id": "d-g5",
+      "panelNo": 1,
+      "catalogRef": "acti9-mcb-1p-c16",
+      "functionClass": "mcb",
+      "parentId": "d-rcd1"
+    },
+    {
+      "id": "d-g6",
+      "panelNo": 1,
+      "catalogRef": "acti9-mcb-1p-c16",
+      "functionClass": "mcb",
+      "parentId": "d-rcd1"
+    },
+    {
+      "id": "d-g7",
+      "panelNo": 1,
+      "catalogRef": "acti9-mcb-1p-c32",
+      "functionClass": "mcb",
+      "parentId": "d-rcd2"
+    },
+    {
+      "id": "d-g8",
+      "panelNo": 1,
+      "catalogRef": "acti9-mcb-1p-c16",
+      "functionClass": "mcb",
+      "parentId": "d-rcd2"
+    },
+    {
+      "id": "d-g9",
+      "panelNo": 1,
+      "catalogRef": "acti9-rcbo-1pn-c16-30ma-a",
+      "functionClass": "rcbo",
+      "parentId": "d-main"
+    },
+    {
+      "id": "d-g10",
+      "panelNo": 1,
+      "catalogRef": "acti9-mcb-1p-c16",
+      "functionClass": "mcb",
+      "parentId": "d-rcd2"
+    }
+  ],
+  "cables": [
+    {
+      "id": "c-g1",
+      "panelNo": 1,
+      "groupNo": 1,
+      "type": "NYM-J",
+      "cores": 3,
+      "sectionMm2": 1.5,
+      "lengthM": 18,
+      "from": "Щит 1",
+      "to": "Освещение: комнаты"
+    },
+    {
+      "id": "c-g2",
+      "panelNo": 1,
+      "groupNo": 2,
+      "type": "NYM-J",
+      "cores": 3,
+      "sectionMm2": 1.5,
+      "lengthM": 15,
+      "from": "Щит 1",
+      "to": "Освещение: кухня, коридор, ванная"
+    },
+    {
+      "id": "c-g3",
+      "panelNo": 1,
+      "groupNo": 3,
+      "type": "NYM-J",
+      "cores": 3,
+      "sectionMm2": 2.5,
+      "lengthM": 14,
+      "from": "Щит 1",
+      "to": "Розетки: гостиная"
+    },
+    {
+      "id": "c-g4",
+      "panelNo": 1,
+      "groupNo": 4,
+      "type": "NYM-J",
+      "cores": 3,
+      "sectionMm2": 2.5,
+      "lengthM": 16,
+      "from": "Щит 1",
+      "to": "Розетки: спальня"
+    },
+    {
+      "id": "c-g5",
+      "panelNo": 1,
+      "groupNo": 5,
+      "type": "NYM-J",
+      "cores": 3,
+      "sectionMm2": 2.5,
+      "lengthM": 10,
+      "from": "Щит 1",
+      "to": "Розетки: кухня"
+    },
+    {
+      "id": "c-g6",
+      "panelNo": 1,
+      "groupNo": 6,
+      "type": "NYM-J",
+      "cores": 3,
+      "sectionMm2": 2.5,
+      "lengthM": 9,
+      "from": "Щит 1",
+      "to": "Стиральная машина"
+    },
+    {
+      "id": "c-g7",
+      "panelNo": 1,
+      "groupNo": 7,
+      "type": "NYM-J",
+      "cores": 3,
+      "sectionMm2": 6,
+      "lengthM": 8,
+      "from": "Щит 1",
+      "to": "Плита"
+    },
+    {
+      "id": "c-g8",
+      "panelNo": 1,
+      "groupNo": 8,
+      "type": "NYM-J",
+      "cores": 3,
+      "sectionMm2": 2.5,
+      "lengthM": 7,
+      "from": "Щит 1",
+      "to": "Бойлер"
+    },
+    {
+      "id": "c-g9",
+      "panelNo": 1,
+      "groupNo": 9,
+      "type": "NYM-J",
+      "cores": 3,
+      "sectionMm2": 2.5,
+      "lengthM": 7,
+      "from": "Щит 1",
+      "to": "Ванная: розетка, тёплый пол"
+    },
+    {
+      "id": "c-g10",
+      "panelNo": 1,
+      "groupNo": 10,
+      "type": "NYM-J",
+      "cores": 3,
+      "sectionMm2": 2.5,
+      "lengthM": 10,
+      "from": "Щит 1",
+      "to": "Посудомоечная машина"
+    },
+    {
+      "id": "c-feed",
+      "type": "NYM-J",
+      "cores": 3,
+      "sectionMm2": 10,
+      "lengthM": 12,
+      "from": "Учёт",
+      "to": "Щит 1"
+    }
+  ],
+  "loadPoints": [],
+  "rooms": []
+}

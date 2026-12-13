@@ -41,6 +41,7 @@ export interface SyncResult {
   deletedRemotely: number;
   renumbered: Renumbered[];
   conflicts: Conflict[];
+  catalogDownloaded?: boolean;
 }
 
 export class SyncEngine {
@@ -192,7 +193,15 @@ export class SyncEngine {
       }
     }
 
-    // 5. Local index mirrors Drive's, plus projects created here during this run.
+    // 5. User catalog: one file, the newer copy wins (single user, rare edits).
+    const [localCat, remoteCat] = await Promise.all([this.local.readCatalog(), this.remote.readCatalog()]);
+    if (localCat.updatedAt > remoteCat.updatedAt) await this.remote.writeCatalog(localCat);
+    else if (remoteCat.updatedAt > localCat.updatedAt) {
+      await this.local.writeCatalog(remoteCat);
+      result.catalogDownloaded = true;
+    }
+
+    // 6. Local index mirrors Drive's, plus projects created here during this run.
     await this.local.updateIndex((li) => ({ index: mergeIndex(remoteIndex, li, state), result: undefined }));
 
     state.linked = true;

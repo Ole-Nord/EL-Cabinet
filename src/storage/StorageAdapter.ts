@@ -1,3 +1,4 @@
+import type { UserCatalogFile } from '../catalog/types';
 import type { Project, ProjectIndex, Uuid } from '../model/types';
 
 /**
@@ -21,9 +22,14 @@ export interface StorageAdapter {
   readProject(id: Uuid): Promise<Project | undefined>;
   writeProject(project: Project): Promise<void>;
   removeProject(id: Uuid): Promise<void>;
+
+  /** catalog/catalog.json (user catalog items). */
+  readCatalog(): Promise<UserCatalogFile>;
+  writeCatalog(file: UserCatalogFile): Promise<void>;
 }
 
 export const INDEX_PATH = 'index.json';
+export const CATALOG_PATH = 'catalog/catalog.json';
 export const projectPath = (id: Uuid): string => `projects/${id}.json`;
 
 /** A remote store that also reports file versions, for sync (stage 2). */

@@ -1,0 +1,190 @@
+import { findItem } from '../catalog/catalog';
+import type { CatalogItem } from '../catalog/types';
+import { DEFAULT_ISC_KA } from '../model/defaults';
+import type { GroupPurpose, Project, Uuid } from '../model/types';
+import { groupCurrent, panelLoadKW, phaseCurrentsA, phaseLoadsKW, round1 } from '../schema/calc';
+import { projectDesignations } from '../schema/marking';
+import {
+  ancestors,
+  cableOf,
+  groupChain,
+  groupDevice,
+  groupsBelow,
+  mainDevice,
+  panelDevices,
+  panelGroups,
+  params,
+  PROTECTIVE,
+  RESIDUAL,
+} from '../schema/topology';
+import rulesFile from './rules.json';
+
+// Rules R1–R11 (B6). Rules are data (rules.json: level, on/off, parameters);
+// the checks below read them. Nothing here blocks the user: an error and a
+// warning differ only in colour and sort order.
+
+export type Level = 'error' | 'warning';
+export type RuleId = 'R1' | 'R2' | 'R3' | 'R4' | 'R5' | 'R6' | 'R7' | 'R8' | 'R9' | 'R10' | 'R11';
+
+export interface RuleDef {
+  id: RuleId;
+  level: Level;
+  enabled: boolean;
+  title: string;
+  params?: Record<string, unknown>;
+}
+
+export interface Violation {
+  ruleId: RuleId;
+  level: Level;
+  panelNo: number;
+  deviceId?: Uuid;
+  groupNo?: number;
+  /** i18n key: rule.<id> or rule.<id>.<variant>. */
+  messageKey: string;
+  params: Record<string, string | number>;
+}
+
+export const RULES = rulesFile.rules as RuleDef[];
+
+export function evaluate(project: Project, catalog: CatalogItem[], rules: RuleDef[] = RULES): Violation[] {
+  const out: Violation[] = [];
+  const def = (id: RuleId) => rules.find((r) => r.id === id && r.enabled);
+  const add = (id: RuleId, v: Omit<Violation, 'ruleId' | 'level' | 'messageKey'> & { variant?: string }) => {
+    const r = def(id);
+    if (!r) return;
+    const { variant, ...rest } = v;
+    out.push({ ruleId: id, level: r.level, messageKey: variant ? `rule.${id}.${variant}` : `rule.${id}`, ...rest });
+  };
+  const p = (id: Uuid | undefined) => {
+    const d = project.devices.find((x) => x.id === id);
+    return d ? params(d, catalog) : {};
+  };
+
+  for (const panel of project.panels) {
+    const panelNo = panel.panelNo;
+    const groups = panelGroups(project, panelNo);
+    const devices = panelDevices(project, panelNo);
+
+    for (const g of groups) {
+      const dev = groupDevice(project, g);
+      const dp = dev ? params(dev, catalog) : {};
+      const cable = cableOf(project, g);
+      const current = groupCurrent(g);
+
+      // R1: breaker In ≤ max breaker for the cable section
+      if (def('R1') && dev && dp.inA !== undefined && cable) {
+        const row = project.settings.cableTable.find((r) => r.sectionMm2 === cable.sectionMm2);
+        if (!row) add('R1', { panelNo, deviceId: dev.id, groupNo: g.groupNo, variant: 'unknownSection', params: { group: g.groupNo, section: cable.sectionMm2 } });
+        else if (dp.inA > row.maxBreakerA)
+          add('R1', { panelNo, deviceId: dev.id, groupNo: g.groupNo, params: { group: g.groupNo, inA: dp.inA, section: cable.sectionMm2, max: row.maxBreakerA } });
+      }
+
+      // R2: calculated current ≤ breaker In
+      if (dev && dp.inA !== undefined && current !== undefined && current > dp.inA)
+        add('R2', { panelNo, deviceId: dev.id, groupNo: g.groupNo, params: { group: g.groupNo, current: round1(current), inA: dp.inA } });
+
+      // R4: bathroom / sockets / outdoor under RCD ≤ 30 mA
+      const r4 = def('R4');
+      const purposes = (r4?.params?.purposes as GroupPurpose[] | undefined) ?? ['bathroom', 'sockets', 'outdoor'];
+      const maxIdn = Number(r4?.params?.maxIdnMA ?? 30);
+      const chain = groupChain(project, g);
+      const rcds = chain.filter((d) => RESIDUAL.includes(d.functionClass));
+      if (r4 && purposes.includes(g.purpose)) {
+        const ok = rcds.some((d) => {
+          const idn = params(d, catalog).idnMA;
+          return idn !== undefined && idn <= maxIdn;
+        });
+        if (!ok) add('R4', { panelNo, deviceId: dev?.id, groupNo: g.groupNo, params: { group: g.groupNo, max: maxIdn } });
+      }
+
+      // R6: TT — every group behind an RCD (input RCD or its own)
+      if (project.earthingSystem === 'TT' && rcds.length === 0)
+        add('R6', { panelNo, deviceId: dev?.id, groupNo: g.groupNo, params: { group: g.groupNo } });
+    }
+
+    const designations = projectDesignations(project);
+    const name = (id: Uuid) => designations.get(id) ?? '?';
+
+    for (const d of devices) {
+      const dp = params(d, catalog);
+
+      // R3: RCD In ≥ upstream protective In, or ≥ sum of currents below it
+      if (d.functionClass === 'rcd' && dp.inA !== undefined) {
+        const upstream = ancestors(project, d).find((a) => PROTECTIVE.includes(a.functionClass) && p(a.id).inA !== undefined);
+        const upIn = upstream ? p(upstream.id).inA : undefined;
+        const below = groupsBelow(project, d).reduce((s, g) => s + (groupCurrent(g) ?? 0), 0);
+        const okUp = upIn !== undefined && dp.inA >= upIn;
+        const okBelow = dp.inA >= below;
+        if (!okUp && !okBelow)
+          add('R3', { panelNo, deviceId: d.id, params: { device: name(d.id), inA: dp.inA, upstream: upIn ?? '—', below: round1(below) } });
+      }
+
+      // R5: RCD selectivity against the nearest upstream RCD
+      if (RESIDUAL.includes(d.functionClass) && dp.idnMA !== undefined) {
+        const up = ancestors(project, d).find((a) => RESIDUAL.includes(a.functionClass));
+        if (up) {
+          const upP = p(up.id);
+          const ratio = Number(def('R5')?.params?.ratio ?? 3);
+          if (!upP.rcdSelective || upP.idnMA === undefined || upP.idnMA < ratio * dp.idnMA)
+            add('R5', { panelNo, deviceId: up.id, params: { upstream: name(up.id), downstream: name(d.id), upIdn: upP.idnMA ?? '—', idn: dp.idnMA } });
+        }
+      }
+
+      // R7: breaking capacity ≥ expected short-circuit current
+      if (d.functionClass === 'mcb' || d.functionClass === 'rcbo') {
+        const isc = panel.iscKA ?? Number(def('R7')?.params?.defaultIscKA ?? DEFAULT_ISC_KA);
+        if (dp.icnKA === undefined) add('R7', { panelNo, deviceId: d.id, variant: 'unknown', params: { device: name(d.id) } });
+        else if (dp.icnKA < isc) add('R7', { panelNo, deviceId: d.id, params: { device: name(d.id), icn: dp.icnKA, isc } });
+      }
+    }
+
+    // R8: phase imbalance (3-phase)
+    if (project.phases === 3) {
+      const loads = phaseLoadsKW(project, panelNo);
+      const v = [loads.L1, loads.L2, loads.L3];
+      const avg = (v[0]! + v[1]! + v[2]!) / 3;
+      const max = Math.max(...v);
+      const min = Math.min(...v);
+      const limit = Number(def('R8')?.params?.maxImbalance ?? 0.2);
+      if (avg > 0 && (max - min) / avg > limit)
+        add('R8', { panelNo, params: { imbalance: Math.round(((max - min) / avg) * 100), l1: round1(loads.L1), l2: round1(loads.L2), l3: round1(loads.L3) } });
+    }
+
+    // R9: panel load vs allowed power and main switch
+    const total = panelLoadKW(project, panelNo);
+    if (panel.allowedPowerKW !== undefined && total > panel.allowedPowerKW)
+      add('R9', { panelNo, variant: 'power', params: { load: round1(total), allowed: panel.allowedPowerKW } });
+    const main = mainDevice(project, panelNo);
+    const mainIn = main ? params(main, catalog).inA : undefined;
+    if (main && mainIn !== undefined) {
+      const currents = phaseCurrentsA(project, panelNo);
+      const maxI = Math.max(currents.L1, currents.L2, currents.L3);
+      if (maxI > mainIn) add('R9', { panelNo, deviceId: main.id, variant: 'main', params: { current: round1(maxI), inA: mainIn, device: name(main.id) } });
+    }
+
+    // R10: enclosure fill
+    const enc = findItem(catalog, panel.enclosureRef)?.enclosure;
+    if (enc) {
+      const capacity = enc.rows * enc.modulesPerRow;
+      const used = devices.reduce((s, d) => s + (params(d, catalog).modules ?? 0), 0);
+      const maxFill = Number(def('R10')?.params?.maxFill ?? 0.8);
+      if (capacity > 0 && used / capacity > maxFill)
+        add('R10', { panelNo, params: { used, capacity, fill: Math.round((used / capacity) * 100) } });
+    }
+  }
+
+  // R11: unique designations in the project
+  const designations = projectDesignations(project);
+  const seen = new Map<string, Uuid[]>();
+  for (const [id, des] of designations) seen.set(des, [...(seen.get(des) ?? []), id]);
+  for (const [des, ids] of seen) {
+    if (ids.length < 2) continue;
+    for (const id of ids) {
+      const d = project.devices.find((x) => x.id === id);
+      add('R11', { panelNo: d?.panelNo ?? 1, deviceId: id, params: { designation: des, count: ids.length } });
+    }
+  }
+
+  return out.sort((a, b) => (a.level === b.level ? 0 : a.level === 'error' ? -1 : 1));
+}

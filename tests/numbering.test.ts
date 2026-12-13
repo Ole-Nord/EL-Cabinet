@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { SCHEMA_VERSION, type ProjectIndex } from '../src/model/types';
+import { INDEX_SCHEMA_VERSION, type ProjectIndex } from '../src/model/types';
 import {
   allocateProjectNumber,
   formatProjectNumber,
   parseProjectNumber,
 } from '../src/registry/numbering';
 
-const empty = (): ProjectIndex => ({ schemaVersion: SCHEMA_VERSION, counters: {}, projects: [] });
+const empty = (): ProjectIndex => ({ schemaVersion: INDEX_SCHEMA_VERSION, counters: {}, projects: [] });
 const d = (iso: string) => new Date(iso);
 
 function issue(index: ProjectIndex, now: Date, id: string): { index: ProjectIndex; number: string } {
@@ -78,7 +78,7 @@ describe('allocateProjectNumber', () => {
 
   it('skips numbers that exist in the registry even if the counter lags behind', () => {
     const index: ProjectIndex = {
-      schemaVersion: SCHEMA_VERSION,
+      schemaVersion: INDEX_SCHEMA_VERSION,
       counters: { '2026': 1 },
       projects: [
         { id: 'a', number: '2026-001', name: '', createdAt: '', updatedAt: '' },

@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "rules": [
+    { "id": "R1", "level": "error", "enabled": true, "title": "In автомата ≤ допустимого для сечения кабеля" },
+    { "id": "R2", "level": "error", "enabled": true, "title": "Iрасч группы ≤ In автомата" },
+    { "id": "R3", "level": "warning", "enabled": true, "title": "In УЗО ≥ In вышестоящего аппарата или суммы нагрузки после него" },
+    { "id": "R4", "level": "error", "enabled": true, "title": "Ванная, розетки, улица — под УЗО IΔn ≤ 30 мА", "params": { "maxIdnMA": 30, "purposes": ["bathroom", "sockets", "outdoor"] } },
+    { "id": "R5", "level": "warning", "enabled": true, "title": "Селективность УЗО: вышестоящее типа S и IΔn ≥ 3× нижестоящего", "params": { "ratio": 3 } },
+    { "id": "R6", "level": "error", "enabled": true, "title": "TT: вводное УЗО или УЗО на каждой группе" },
+    { "id": "R7", "level": "error", "enabled": true, "title": "Icn автомата ≥ тока КЗ на вводе", "params": { "defaultIscKA": 6 } },
+    { "id": "R8", "level": "warning", "enabled": true, "title": "3ф: дисбаланс фаз ≤ 20 %", "params": { "maxImbalance": 0.2 } },
+    { "id": "R9", "level": "error", "enabled": true, "title": "Нагрузка щита ≤ разрешённой мощности и номинала вводного аппарата" },
+    { "id": "R10", "level": "warning", "enabled": true, "title": "Заполненность корпуса ≤ 80 %", "params": { "maxFill": 0.8 } },
+    { "id": "R11", "level": "error", "enabled": true, "title": "Обозначение уникально в проекте" }
+  ]
+}
