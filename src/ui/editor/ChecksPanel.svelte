@@ -46,7 +46,7 @@
     </ul>
   {/if}
   {#if latin.length > 0}
-    <p class="small latin">{t('marking.warnings', { list: latin.map((w) => w.value).join(', ') })}</p>
+    <p class="small latin">{t('marking.warnings', { list: latin.slice(0, 8).map((w) => w.value).join(', ') + (latin.length > 8 ? ` … +${latin.length - 8}` : '') })}</p>
   {/if}
   {#if waived.length > 0}
     <p class="small waived">{t('checks.rcdWaived', { groups: waived.join(', ') })}</p>
