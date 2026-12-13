@@ -1,5 +1,6 @@
 import type { FunctionClass, Project, Uuid } from '../model/types';
 import { chainOrder, panelGroups } from './topology';
+import { pointDesignations } from './points';
 
 // Designations (B7): letters from the marking profile (GOST 2.710, IEC 81346-2,
 // custom), numbering through each panel by code in chain order (top to bottom,
@@ -109,6 +110,7 @@ export function panelDesignations(project: Project, panelNo: number): Map<Uuid, 
 export function projectDesignations(project: Project): Map<Uuid, string> {
   const out = new Map<Uuid, string>();
   for (const p of project.panels) for (const [k, v] of panelDesignations(project, p.panelNo)) out.set(k, v);
+  for (const [k, v] of pointDesignations(project)) out.set(k, v);
   return out;
 }
 

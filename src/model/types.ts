@@ -186,12 +186,34 @@ export interface ProjectSettings {
   customCodes?: Partial<Record<FunctionClass, string>>;
 }
 
+/** Load point kinds on the plan (B9 icons MVP). */
+export type PointKind =
+  | 'socket'
+  | 'socket2'
+  | 'light'
+  | 'switch'
+  | 'stove'
+  | 'oven'
+  | 'fridge'
+  | 'dishwasher'
+  | 'washer'
+  | 'tv'
+  | 'fan'
+  | 'boiler'
+  | 'pump'
+  | 'floorHeating'
+  | 'ac'
+  | 'ev'
+  | 'outdoorLight';
+
 export interface LoadPoint {
   id: Uuid;
-  kind: string;
+  kind: PointKind;
+  /** Pinned designation; empty = generated (XS2.3.1). */
   designation?: string;
   roomId?: Uuid;
   groupRef?: { panelNo: number; groupNo: number };
+  /** Position on the room plan, metres from the top-left corner. */
   x: number;
   y: number;
   /** May be empty: rule R13 warns, nothing blocks. */
@@ -202,8 +224,12 @@ export interface LoadPoint {
 export interface Room {
   id: Uuid;
   name: string;
+  /** Background image (photo or scan of the plan) as a data URL, downscaled. */
   backgroundAsset?: string;
-  /** Plan scale, mm per pixel. */
+  /** Plan size, metres (default 6 × 4). */
+  widthM?: number;
+  heightM?: number;
+  /** Plan scale, mm per pixel of the background image. */
   scale?: number;
 }
 

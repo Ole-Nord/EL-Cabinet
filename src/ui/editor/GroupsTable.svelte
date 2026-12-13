@@ -4,6 +4,7 @@
   import type { GroupPhase, GroupPurpose } from '../../model/types';
   import { demandFactor, groupCurrent, panelDemandKW, panelLoadKW, round1 } from '../../schema/calc';
   import { cableOf, groupDevice, panelGroups, params } from '../../schema/topology';
+  import { groupPoints, loadFromPoints } from '../../schema/points';
   import type { Editor } from './editor.svelte';
   import { num, shortParams } from './format';
 
@@ -48,7 +49,7 @@
                 </select>
               </td>
             {/if}
-            <td><input class="short" inputmode="decimal" value={g.loadKW ?? ''} oninput={(e) => { const v = num(e.currentTarget.value); if (v === undefined) delete g.loadKW; else g.loadKW = v; editor.changed(); }} /></td>
+            <td><input class="short" inputmode="decimal" disabled={g.feedsPanelNo !== undefined || loadFromPoints(project, g)} title={loadFromPoints(project, g) ? t('group.loadFromPoints', { n: groupPoints(project, g).length }) : undefined} value={g.loadKW ?? ''} oninput={(e) => { const v = num(e.currentTarget.value); if (v === undefined) delete g.loadKW; else g.loadKW = v; editor.changed(); }} /></td>
             <td class="num">{i !== undefined ? round1(i) : '—'}</td>
             <td class="num">{d ? `${editor.designations.get(d.id) ?? ''} ${shortParams(d.functionClass, params(d, catalog.items))}` : '—'}</td>
             <td>

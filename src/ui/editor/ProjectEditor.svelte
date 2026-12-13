@@ -13,6 +13,7 @@
   import Inspector from './Inspector.svelte';
   import RailView from './RailView.svelte';
   import PanelBar from './PanelBar.svelte';
+  import PlanView from '../plan/PlanView.svelte';
 
   interface Props {
     project: Project;
@@ -27,7 +28,7 @@
   $effect(() => editor.external(project));
   onDestroy(() => void editor.flush());
 
-  type Tab = 'card' | 'diagram' | 'layout' | 'groups' | 'checks';
+  type Tab = 'card' | 'diagram' | 'layout' | 'plan' | 'groups' | 'checks';
   let tab = $state<Tab>(window.innerWidth < 700 ? 'groups' : 'diagram');
   const errors = $derived(editor.violations.filter((v) => v.level === 'error').length);
   const warnings = $derived(editor.violations.length - errors);
@@ -42,6 +43,7 @@
     <button class:active={tab === 'card'} onclick={() => (tab = 'card')}>{t('tab.card')}</button>
     <button class:active={tab === 'diagram'} onclick={() => (tab = 'diagram')}>{t('tab.diagram')}</button>
     <button class:active={tab === 'layout'} onclick={() => (tab = 'layout')}>{t('tab.layout')}</button>
+    <button class:active={tab === 'plan'} onclick={() => (tab = 'plan')}>{t('tab.plan')}</button>
     <button class:active={tab === 'groups'} onclick={() => (tab = 'groups')}>{t('tab.groups')} ({panelGroups(editor.project, editor.panelNo).length})</button>
     <button class:active={tab === 'checks'} onclick={() => (tab = 'checks')}>
       {t('tab.checks')}
@@ -49,7 +51,7 @@
       {#if warnings}<span class="pill wrn">{warnings}</span>{/if}
     </button>
   </nav>
-  {#if tab !== 'card'}<PanelBar {editor} />{/if}
+  {#if tab !== 'card' && tab !== 'plan'}<PanelBar {editor} />{/if}
 
   {#if tab === 'card'}
     <ProjectCard
@@ -73,11 +75,13 @@
       <RailView {editor} />
       {#if editor.selection}<Inspector {editor} />{/if}
     </div>
+  {:else if tab === 'plan'}
+    <PlanView {editor} />
   {:else if tab === 'groups'}
     <GroupsTable {editor} onopen={(n) => (editor.selection = { kind: 'group', groupNo: n })} />
     {#if editor.selection}<Inspector {editor} />{/if}
   {:else}
-    <ChecksPanel {editor} onpick={() => (tab = window.innerWidth < 700 ? 'groups' : 'diagram')} />
+    <ChecksPanel {editor} onpick={(v) => (tab = v.pointId ? 'plan' : window.innerWidth < 700 ? 'groups' : 'diagram')} />
   {/if}
 </section>
 

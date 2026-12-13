@@ -7,7 +7,7 @@
   import type { Editor } from './editor.svelte';
   import { num } from './format';
 
-  let { editor, onpick }: { editor: Editor; onpick: () => void } = $props();
+  let { editor, onpick }: { editor: Editor; onpick: (v: (typeof editor.violations)[number]) => void } = $props();
   const project = $derived(editor.project);
   const errors = $derived(editor.violations.filter((v) => v.level === 'error').length);
   const warnings = $derived(editor.violations.length - errors);
@@ -24,10 +24,12 @@
   const waived = $derived(project.groups.filter((g) => g.panelNo === editor.panelNo && g.rcdWaived).map((g) => g.groupNo));
 
   function pick(v: (typeof editor.violations)[number]) {
-    if (v.deviceId) editor.selection = { kind: 'device', id: v.deviceId };
+    if (v.pointId) editor.selection = { kind: 'point', id: v.pointId };
+    else if (v.deviceId) editor.selection = { kind: 'device', id: v.deviceId };
     else if (v.groupNo !== undefined) editor.selection = { kind: 'group', groupNo: v.groupNo };
     else editor.selection = { kind: 'start' };
-    onpick();
+    if (v.panelNo !== editor.panelNo && project.panels.some((p) => p.panelNo === v.panelNo)) editor.panelNo = v.panelNo;
+    onpick(v);
   }
 </script>
 
