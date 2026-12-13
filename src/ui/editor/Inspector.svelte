@@ -1,5 +1,6 @@
 <script lang="ts">
   import { isLatinDesignation } from '../../schema/marking';
+  import { arrangeBranch } from '../../schema/layout';
   import { catalog } from '../../catalog/catalogStore.svelte';
   import { findItem } from '../../catalog/catalog';
   import { SERIES } from '../../catalog/types';
@@ -245,12 +246,23 @@
     </div>
   {/if}
 
+  {#if device && project.devices.some((d) => d.parentId === device.id)}
+    <div class="next">
+      <p class="small muted">{t('diagram.branch')}</p>
+      <div class="row wrap">
+        <button class="ghost small-btn" class:on={device.branchDir === 'down'} onclick={() => { arrangeBranch(project, device.id, 'down'); editor.changed(); }}>↓ {t('diagram.branchDown')}</button>
+        <button class="ghost small-btn" class:on={device.branchDir !== 'down'} onclick={() => { arrangeBranch(project, device.id, 'right'); editor.changed(); }}>→ {t('diagram.branchRight')}</button>
+      </div>
+    </div>
+  {/if}
+
   {#if device}
     <div class="row end"><button class="ghost danger" onclick={() => editor.removeDevice(device.id)}>{t('dev.delete')}</button></div>
   {/if}
 </aside>
 
 <style>
+  .on { border-color: #1f4e79; background: #e7eef6; }
   .inspector { display: grid; gap: 10px; align-content: start; }
   h3 { margin: 0; font-size: 1rem; }
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }

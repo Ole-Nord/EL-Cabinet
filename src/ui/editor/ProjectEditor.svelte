@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { resetDiagram } from '../../schema/layout';
   import { onDestroy } from 'svelte';
   import { t } from '../../i18n/i18n.svelte';
   import type { Project } from '../../model/types';
@@ -53,7 +54,10 @@
       onsave={(patch) => { Object.assign(editor.project, patch); editor.changed(); void editor.flush(); }}
     />
   {:else if tab === 'diagram'}
-    <p class="small muted">{t('diagram.symbolsNote')}</p>
+    <div class="row">
+      <p class="small muted">{t('diagram.symbolsNote')} {t('diagram.dragHint')}</p>
+      <button class="ghost small-btn" onclick={() => { resetDiagram(editor.project, editor.panelNo); editor.changed(); }}>{t('diagram.autoLayout')}</button>
+    </div>
     <div class="split">
       <Diagram {editor} />
       <Inspector {editor} />

@@ -114,6 +114,16 @@ export interface Group {
   cableId?: Uuid;
   /** Designer's decision to leave the group without an RCD (e.g. client's request): silences R4, listed in checks. */
   rcdWaived?: boolean;
+  /** Position of the group label on the single-line diagram set by dragging. Empty: under its device. */
+  diagram?: DiagramPos;
+}
+
+export type BranchDir = 'right' | 'down';
+
+/** Diagram coordinates in SVG units, snapped to the grid. */
+export interface DiagramPos {
+  x: number;
+  y: number;
 }
 
 export interface Device {
@@ -131,6 +141,10 @@ export interface Device {
   designationPinned?: boolean;
   rail?: number;
   slot?: number;
+  /** Position on the single-line diagram set by dragging (PC). Empty: auto layout. */
+  diagram?: DiagramPos;
+  /** How the direct children of this device are arranged: a row to the right (default) or a column down. */
+  branchDir?: BranchDir;
   /** Values that differ from the catalog item. */
   overrides?: DeviceParams;
 }
