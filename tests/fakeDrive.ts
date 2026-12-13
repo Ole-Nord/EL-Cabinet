@@ -62,12 +62,13 @@ export class FakeDrive implements DriveApi {
     this.calls++;
     return this.meta(this.add({ name, parent: parentId, folder: false, data: JSON.stringify(data), ...(appProperties ? { appProperties } : {}) }));
   }
-  async updateJson(id: string, data: unknown, name?: string) {
+  async updateJson(id: string, data: unknown, name?: string, appProperties?: Record<string, string>) {
     this.calls++;
     this.beforeUpdate?.(id);
     const f = this.get(id);
     f.data = JSON.stringify(data);
     if (name) f.name = name;
+    if (appProperties) f.appProperties = { ...f.appProperties, ...appProperties };
     f.version += 1;
     return this.meta(f);
   }
@@ -76,6 +77,11 @@ export class FakeDrive implements DriveApi {
     const f = this.get(id);
     f.trashed = true;
     f.version += 1;
+  }
+
+  /** Simulates Drive bumping `version` without any content change. */
+  bumpAllVersions() {
+    for (const f of this.files.values()) f.version += 3;
   }
 
   // helpers for assertions

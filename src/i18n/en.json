@@ -60,5 +60,6 @@
   "project.draftHint": "A permanent number is assigned when syncing with Drive.",
   "project.edit": "Edit",
   "project.save": "Save",
-  "project.updatedAt": "Modified"
+  "project.updatedAt": "Modified",
+  "sync.popupBlocked": "The browser did not open the Google sign-in window. Allow pop-ups for this site and tap “Sign in” again."
 }

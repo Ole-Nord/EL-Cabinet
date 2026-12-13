@@ -5,7 +5,11 @@ import type { RemoteStorageAdapter } from './StorageAdapter';
 
 // Google Drive layout (B3):
 //   /PanelDesigner/index.json
-//   /PanelDesigner/projects/<number>.json   (appProperties.projectId = uuid)
+//   /PanelDesigner/projects/<number>.json   (appProperties: projectId = uuid, updatedAt)
+//
+// Change detection uses the project's own updatedAt (copied to appProperties so
+// a folder listing shows it), not Drive's `version`: Drive bumps `version` on
+// changes we did not make (server-side processing), which caused false conflicts.
 //   /PanelDesigner/catalog/, /PanelDesigner/assets/   (used from stage 3)
 
 export const ROOT_FOLDER = 'PanelDesigner';
@@ -61,7 +65,8 @@ export class DriveStorageAdapter implements RemoteStorageAdapter {
 
   /**
    * Optimistic read-modify-write: the write goes ahead only if index.json still
-   * has the version we read; otherwise re-read and apply `mutate` again.
+   * has the content we read; otherwise apply `mutate` again to the new content.
+   * Content, not Drive's `version`, which can change without an edit.
    */
   async updateIndex<T>(mutate: (index: ProjectIndex) => { index: ProjectIndex; result: T }): Promise<T> {
     const { root } = await this.ensureFolders();
@@ -74,8 +79,8 @@ export class DriveStorageAdapter implements RemoteStorageAdapter {
         await this.api.createJson(root, INDEX_NAME, index);
         return result;
       }
-      const latest = await this.api.getFile(file.id);
-      if (latest.version !== file.version) continue;
+      const latest = JSON.stringify(migrateIndex(await this.api.readJson(file.id)));
+      if (latest !== JSON.stringify(current)) continue;
       await this.api.updateJson(file.id, index);
       return result;
     }
@@ -90,7 +95,13 @@ export class DriveStorageAdapter implements RemoteStorageAdapter {
       const id = f.appProperties?.projectId;
       if (id) this.projectFiles.set(id, f);
     }
-    return new Map([...this.projectFiles].map(([id, f]) => [id, f.version]));
+    const out = new Map<Uuid, string>();
+    for (const [id, f] of this.projectFiles) {
+      // Files written before 2026-12-13 have no updatedAt property: read it from the content.
+      const stamp = f.appProperties?.updatedAt ?? migrateProject(await this.api.readJson(f.id)).updatedAt;
+      out.set(id, stamp);
+    }
+    return out;
   }
 
   private async fileFor(id: Uuid): Promise<DriveFile | undefined> {
@@ -101,9 +112,8 @@ export class DriveStorageAdapter implements RemoteStorageAdapter {
   async readProjectVersioned(id: Uuid): Promise<{ project: Project; version: string } | undefined> {
     const file = await this.fileFor(id);
     if (!file) return undefined;
-    const meta = await this.api.getFile(file.id);
     const project = migrateProject(await this.api.readJson(file.id));
-    return { project, version: meta.version };
+    return { project, version: project.updatedAt };
   }
 
   async readProject(id: Uuid): Promise<Project | undefined> {
@@ -113,12 +123,13 @@ export class DriveStorageAdapter implements RemoteStorageAdapter {
   async writeProjectVersioned(project: Project): Promise<string> {
     const { projects } = await this.ensureFolders();
     const name = `${project.number}.json`;
+    const props = { projectId: project.id, updatedAt: project.updatedAt };
     const existing = await this.fileFor(project.id);
     const file = existing
-      ? await this.api.updateJson(existing.id, project, existing.name === name ? undefined : name)
-      : await this.api.createJson(projects, name, project, { projectId: project.id });
+      ? await this.api.updateJson(existing.id, project, existing.name === name ? undefined : name, props)
+      : await this.api.createJson(projects, name, project, props);
     this.projectFiles.set(project.id, file);
-    return file.version;
+    return project.updatedAt;
   }
 
   async writeProject(project: Project): Promise<void> {
@@ -133,3 +144,4 @@ export class DriveStorageAdapter implements RemoteStorageAdapter {
     this.projectFiles.delete(id);
   }
 }
+

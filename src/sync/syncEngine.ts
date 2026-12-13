@@ -177,7 +177,8 @@ export class SyncEngine {
       }
 
       const localChanged = localProject.updatedAt !== record.syncedUpdatedAt;
-      const remoteChanged = remoteVersion !== record.remoteVersion;
+      // Remote stamp = the project's updatedAt on Drive; equal to ours after the last sync = unchanged.
+      const remoteChanged = remoteVersion !== record.syncedUpdatedAt;
       if (localChanged && remoteChanged) {
         const remote = await this.remote.readProjectVersioned(entry.id);
         if (remote) result.conflicts.push({ id: entry.id, local: localProject, remote: remote.project, remoteVersion: remote.version });
