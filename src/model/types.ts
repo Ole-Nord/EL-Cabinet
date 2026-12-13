@@ -136,6 +136,10 @@ export interface Device {
    * → SPD → input RCD → group RCDs → group breakers. Empty = first after the feeder.
    */
   parentId?: Uuid;
+  /** Placed on the diagram but fed from nothing (dropped on empty space or disconnected). R14. */
+  detached?: boolean;
+  /** Free-text purpose label, e.g. "Ввод", "Кух. розетки 1". Not a designation: any script allowed. */
+  label?: string;
   /** Generated from functionClass + marking profile; stored only when pinned. */
   designation?: string;
   designationPinned?: boolean;

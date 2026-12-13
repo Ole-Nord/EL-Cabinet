@@ -1,6 +1,6 @@
 import type { CatalogItem } from '../catalog/types';
 import type { Device, FunctionClass, Group, Project, Uuid } from '../model/types';
-import { byId, descendants, panelGroups } from './topology';
+import { byId, descendants, panelGroups, subtree } from './topology';
 
 // Editing operations on the single-line chain (B5). Pure: they mutate the
 // project object passed in (the editor works on its own copy).
@@ -44,9 +44,17 @@ export function defaultItem(catalog: CatalogItem[], fc: FunctionClass, project: 
     spd: (i) => i.params.poles === (three ? '3P+N' : '1P+N'),
     meter: (i) => i.params.poles === (three ? '3P+N' : '1P+N'),
   };
-  const ofClass = catalog.filter((i) => i.functionClass === fc);
+  const ofClass = catalog.filter((i) => i.functionClass === fc && fitsPhases(i.params.poles, project.phases));
   const pick = prefer[fc];
   return (pick && ofClass.find(pick)) ?? ofClass[0];
+}
+
+/** Three-phase devices (3P, 4P, 3P+N) don't fit a single-phase project (B5, R16). */
+export function isThreePhase(poles: string | undefined): boolean {
+  return poles === '3P' || poles === '4P' || poles === '3P+N';
+}
+export function fitsPhases(poles: string | undefined, phases: 1 | 3): boolean {
+  return phases === 3 || !isThreePhase(poles);
 }
 
 const newId = () => crypto.randomUUID();
@@ -127,4 +135,43 @@ export function removeGroup(project: Project, panelNo: number, groupNo: number):
 export function subtreeSize(project: Project, id: Uuid): number {
   const d = byId(project, id);
   return d ? descendants(project, d).length : 0;
+}
+
+/**
+ * Connects a device: fed from `parentId`, from the panel input (`'input'`), or
+ * from nothing (`'none'`, R14). A line into the input replaces the old one;
+ * a device can't be fed from its own branch (returns false).
+ */
+export function setParent(project: Project, id: Uuid, parentId: Uuid | 'input' | 'none'): boolean {
+  const d = byId(project, id);
+  if (!d) return false;
+  if (parentId !== 'input' && parentId !== 'none') {
+    const p = byId(project, parentId);
+    if (!p || p.panelNo !== d.panelNo || subtree(project, id).includes(parentId)) return false;
+    d.parentId = parentId;
+    delete d.detached;
+    return true;
+  }
+  delete d.parentId;
+  if (parentId === 'none') d.detached = true;
+  else delete d.detached;
+  return true;
+}
+
+/** Palette drop: a new device fed from `parentId`, or not connected at a diagram position. */
+export function placeDevice(project: Project, panelNo: number, kind: AddKind, parentId: Uuid | undefined, catalog: CatalogItem[], at?: { x: number; y: number }): { device: Device; group?: Group } {
+  if (kind === 'group' || kind === 'groupRcbo') {
+    const group = addGroup(project, panelNo, parentId, kind === 'groupRcbo', catalog);
+    const device = byId(project, group.protectionIds[0])!;
+    if (!parentId) device.detached = true;
+    if (!parentId && at) device.diagram = at;
+    return { device, group };
+  }
+  const fc = (kind === 'rcdInput' ? 'rcd' : kind) as FunctionClass;
+  const device = addDevice(project, panelNo, parentId, fc, catalog);
+  if (!parentId) {
+    device.detached = true;
+    if (at) device.diagram = at;
+  }
+  return { device };
 }

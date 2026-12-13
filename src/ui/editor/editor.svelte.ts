@@ -1,7 +1,7 @@
 import { catalog } from '../../catalog/catalogStore.svelte';
 import type { FunctionClass, Project, Uuid } from '../../model/types';
 import { evaluate, type Violation } from '../../rules/evaluate';
-import { addDevice, addGroup, insertInSeries, IN_SERIES, removeDevice, removeGroup, type AddKind } from '../../schema/edit';
+import { addDevice, addGroup, insertInSeries, IN_SERIES, placeDevice, removeDevice, removeGroup, setParent, type AddKind } from '../../schema/edit';
 import { projectDesignations } from '../../schema/marking';
 import { projects } from '../../services';
 import { scheduleSync } from '../../sync/syncController.svelte';
@@ -69,6 +69,20 @@ export class Editor {
       this.selection = { kind: 'device', id: d.id };
     }
     this.changed();
+  }
+
+  /** Palette drop: fed from `parentId`, or not connected at a diagram position. */
+  place(kind: AddKind, parentId: Uuid | undefined, at?: { x: number; y: number }) {
+    const r = placeDevice(this.project, this.panelNo, kind, parentId, catalog.items, at);
+    this.selection = r.group ? { kind: 'group', groupNo: r.group.groupNo } : { kind: 'device', id: r.device.id };
+    this.changed();
+  }
+
+  /** Line from the output of `from` into the input of `to`. */
+  connect(from: Uuid, to: Uuid): boolean {
+    const ok = setParent(this.project, to, from);
+    if (ok) this.changed();
+    return ok;
   }
 
   removeDevice(id: Uuid) {
