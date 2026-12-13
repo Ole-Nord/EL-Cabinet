@@ -170,7 +170,7 @@
   "earth.r": "R = {r} Ω",
   "earth.rUnset": "R = ? Ω",
   "earth.ttNote": "TT: noplūdes strāvas aizsardzība obligāta (R6)",
-  "diagram.symbolsNote": "Apzīmējumi pēc IEC 60617, zīmēti pēc atmiņas (nav pārbaudīti). Pieskarieties ierīcei vai grupai, lai to labotu.",
+  "diagram.symbolsNote": "Apzīmējumi pēc GOST 2.755, zīmēti pēc atmiņas (nav pārbaudīti). Pieskarieties ierīcei vai grupai, lai to labotu.",
   "diagram.select": "Pieskarieties ierīcei, grupai vai “Ievads”.",
   "catalog.title": "Schneider ierīču katalogs",
   "catalog.series": "Sērija",
@@ -217,5 +217,6 @@
   "add.rcd": "Grupas noplūdes slēdzis",
   "purpose.wet": "Cita mitrās vides iekārta",
   "group.rcdWaived": "Bez RCD pēc projektētāja lēmuma (atceļ R4)",
-  "checks.rcdWaived": "Bez RCD pēc projektētāja lēmuma: grupas {groups}"
+  "checks.rcdWaived": "Bez RCD pēc projektētāja lēmuma: grupas {groups}",
+  "dev.latinOnly": "Marķējumā tikai latīņu burti, cipari, '.', '+' un '-'."
 }
