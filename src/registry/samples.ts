@@ -3,6 +3,7 @@
 import apartment from '../../tests/fixtures/apartment.json';
 import house from '../../tests/fixtures/house.json';
 import type { NewProjectInput, Project } from '../model/types';
+import { fillFrom, inputFrom } from './transfer';
 
 export type SampleId = 'apartment' | 'house';
 export const SAMPLES: Record<SampleId, Project> = {
@@ -11,12 +12,10 @@ export const SAMPLES: Record<SampleId, Project> = {
 };
 
 export function sampleInput(id: SampleId, name: string): NewProjectInput {
-  const s = SAMPLES[id];
-  return { name, address: '', client: '', earthingSystem: s.earthingSystem, phases: s.phases, markingProfile: s.markingProfile, prefixScheme: s.prefixScheme, docLanguage: s.docLanguage };
+  return inputFrom(SAMPLES[id], name);
 }
 
 /** Copies the sample's content into a freshly created project (keeps its id and number). */
 export function fillFromSample(project: Project, id: SampleId): Project {
-  const s = structuredClone(SAMPLES[id]);
-  return { ...project, earthResistanceOhm: s.earthResistanceOhm, settings: s.settings, panels: s.panels, groups: s.groups, devices: s.devices, cables: s.cables, loadPoints: s.loadPoints, rooms: s.rooms };
+  return fillFrom(project, SAMPLES[id]);
 }
