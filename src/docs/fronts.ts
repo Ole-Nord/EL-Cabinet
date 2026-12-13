@@ -119,6 +119,9 @@ export function deviceFront(d: FrontInput): string {
     out.push(screw(x, 81.4, 2.6), t(x - 3.4, 82.4, 'A2', 1.9, { fill: '#9a3412', bold: true }));
   }
 
+  // own mark (user decision 13.12: no manufacturer logos, "Ole Nord" allowed)
+  out.push(`<text x="1.4" y="4.6" font-size="${r(Math.min(2.1, (w - (ctrl ? 8 : 2.8)) / 8.6))}" font-family="${FONT}" font-weight="bold" font-style="italic" fill="#5b6774">Ole Nord</text>`);
+
   // label holder with the designation (Latin) at the top of the front
   out.push(rc(1.8, FACE_Y + 1.2, w - 3.6, 5.6, '#fff', '#b9bec3', 0.25, 0.5));
   out.push(t(w / 2, FACE_Y + 5.4, d.designation, 4, { bold: true, mono: true, maxW: w - 4.4 }));
