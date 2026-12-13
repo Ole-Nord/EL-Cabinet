@@ -2,7 +2,9 @@ import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import { migrateIndex, migrateProject } from '../model/migrations';
 import type { Project, ProjectIndex, Uuid } from '../model/types';
 import { emptySyncState, type SyncState } from '../sync/syncState';
-import { INDEX_PATH, projectPath, type StorageAdapter } from './StorageAdapter';
+import { emptyUserCatalog } from '../catalog/catalog';
+import type { UserCatalogFile } from '../catalog/types';
+import { CATALOG_PATH, INDEX_PATH, projectPath, type StorageAdapter } from './StorageAdapter';
 
 const SYNC_STATE_PATH = 'sync-state.json';
 
@@ -59,6 +61,16 @@ export class LocalStorageAdapter implements StorageAdapter {
   async removeProject(id: Uuid): Promise<void> {
     const db = await this.dbPromise;
     await db.delete('files', projectPath(id));
+  }
+
+  async readCatalog(): Promise<UserCatalogFile> {
+    const db = await this.dbPromise;
+    return ((await db.get('files', CATALOG_PATH)) as UserCatalogFile | undefined) ?? emptyUserCatalog();
+  }
+
+  async writeCatalog(file: UserCatalogFile): Promise<void> {
+    const db = await this.dbPromise;
+    await db.put('files', structuredClone(file), CATALOG_PATH);
   }
 
   /** Device-local sync bookkeeping (not a Drive file). */

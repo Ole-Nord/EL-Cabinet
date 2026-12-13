@@ -2,7 +2,10 @@
 // Stage 1 creates only the project shell; panels, groups, devices etc. are
 // typed now so later stages extend data instead of reshaping it.
 
-export const SCHEMA_VERSION = 1;
+/** Project file format version. */
+export const SCHEMA_VERSION = 2;
+/** index.json format version (separate from projects). */
+export const INDEX_SCHEMA_VERSION = 1;
 
 export type Uuid = string;
 /** ISO 8601 timestamp. */
@@ -18,23 +21,93 @@ export type Lang = 'ru' | 'en' | 'lv';
 export type PanelRole = 'input' | 'main' | 'distribution';
 export type GroupPhase = 'L1' | 'L2' | 'L3' | '3ph';
 
+/**
+ * Function class of a device: marking letters are generated from it by the
+ * marking profile (B7), so a project switches profiles with one click.
+ */
+export type FunctionClass =
+  | 'mcb' // modular circuit breaker
+  | 'rcbo' // RCD + breaker (дифавтомат)
+  | 'rcd' // residual current device (УЗО)
+  | 'switchDisconnector' // main switch (выключатель-разъединитель)
+  | 'loadSwitch'
+  | 'spd' // surge protective device (УЗИП)
+  | 'fuse'
+  | 'contactor'
+  | 'voltageRelay'
+  | 'impulseRelay'
+  | 'timer'
+  | 'meter'
+  | 'pilotLamp'
+  | 'terminal'
+  | 'busbar'
+  | 'enclosure'
+  | 'cable'
+  | 'socket'
+  | 'luminaire'
+  | 'lightSwitch'
+  | 'motor'
+  | 'heater';
+
+export type Poles = '1P' | '1P+N' | '2P' | '3P' | '3P+N' | '4P';
+export type Curve = 'B' | 'C' | 'D';
+export type RcdType = 'AC' | 'A' | 'F' | 'B';
+
+/** Electrical parameters of a device; catalog values, overridable per device. */
+export interface DeviceParams {
+  poles?: Poles;
+  /** Rated current In, A. */
+  inA?: number;
+  curve?: Curve;
+  /** Breaking capacity Icn, kA. */
+  icnKA?: number;
+  /** Rated residual current IΔn, mA. */
+  idnMA?: number;
+  rcdType?: RcdType;
+  /** Selective (time-delayed) RCD, "type S". */
+  rcdSelective?: boolean;
+  /** SPD type 1 / 2 / 1+2. */
+  spdType?: '1' | '2' | '1+2';
+  /** Width in modules (1 module = 17.5 mm). */
+  modules?: number;
+}
+
+/** What a group feeds; R4 needs it (bathroom, sockets, outdoor need ≤ 30 mA RCD). */
+export type GroupPurpose =
+  | 'lighting'
+  | 'sockets'
+  | 'kitchen'
+  | 'stove'
+  | 'washer'
+  | 'bathroom'
+  | 'boiler'
+  | 'outdoor'
+  | 'other';
+
 export interface Panel {
   panelNo: number;
   name: string;
   role: PanelRole;
   room?: string;
+  /** Catalog id of the enclosure (rows × modules), for R10. */
   enclosureRef?: string;
   parentPanelNo?: number;
   feederCableId?: Uuid;
+  /** Allowed (contracted) power, kW, for R9. Empty: R9 checks only the main switch. */
+  allowedPowerKW?: number;
+  /** Expected short-circuit current at the input, kA, for R7. Default 6 kA. */
+  iscKA?: number;
 }
 
 export interface Group {
   panelNo: number;
   groupNo: number;
   name: string;
+  purpose: GroupPurpose;
   phase: GroupPhase;
   loadKW?: number;
   cosPhi?: number;
+  /** Protective devices of the group (MCB or RCBO), ids from devices. */
   protectionIds: Uuid[];
   cableId?: Uuid;
 }
@@ -43,17 +116,25 @@ export interface Device {
   id: Uuid;
   panelNo: number;
   catalogRef?: string;
-  functionClass: string;
-  /** Computed from functionClass + marking profile; stored only when pinned. */
+  functionClass: FunctionClass;
+  /**
+   * Upstream device in the single-line chain (B5): feeder → meter → main switch
+   * → SPD → input RCD → group RCDs → group breakers. Empty = first after the feeder.
+   */
+  parentId?: Uuid;
+  /** Generated from functionClass + marking profile; stored only when pinned. */
   designation?: string;
   designationPinned?: boolean;
   rail?: number;
   slot?: number;
-  overrides?: Record<string, string | number | boolean>;
+  /** Values that differ from the catalog item. */
+  overrides?: DeviceParams;
 }
 
 export interface Cable {
   id: Uuid;
+  panelNo?: number;
+  groupNo?: number;
   designation?: string;
   type: string;
   cores: number;
@@ -61,6 +142,16 @@ export interface Cable {
   lengthM?: number;
   from: string;
   to: string;
+}
+
+/** One row of the "cable section → max breaker" table (Cu), for R1. */
+export interface CableRatingRow {
+  sectionMm2: number;
+  maxBreakerA: number;
+}
+
+export interface ProjectSettings {
+  cableTable: CableRatingRow[];
 }
 
 export interface LoadPoint {
@@ -99,6 +190,9 @@ export interface Project {
   createdAt: IsoDate;
   updatedAt: IsoDate;
   schemaVersion: number;
+  /** Earth electrode / repeated earthing resistance, Ohm (TN-C-S, TT). */
+  earthResistanceOhm?: number;
+  settings: ProjectSettings;
   panels: Panel[];
   groups: Group[];
   devices: Device[];

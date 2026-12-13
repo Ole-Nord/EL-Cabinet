@@ -35,6 +35,7 @@ export async function syncNow(): Promise<void> {
   try {
     const r = await syncEngine.run();
     sync.conflicts = r.conflicts;
+    if (r.catalogDownloaded) await (await import('../catalog/catalogStore.svelte')).loadCatalog();
     if (r.renumbered.length) sync.renumbered = [...sync.renumbered, ...r.renumbered];
     sync.lastSyncAt = (await local.readSyncState()).lastSyncAt ?? '';
     sync.revision += 1;

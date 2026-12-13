@@ -25,3 +25,8 @@ export function t(key: MessageKey, params?: Record<string, string | number>): st
   const text = dictionaries[i18n.lang][key] ?? dictionaries.ru[key] ?? key;
   return interpolate(text, params);
 }
+
+/** For keys built at runtime (e.g. `fc.${cls}`); falls back to the key itself. */
+export function tk(key: string, params?: Record<string, string | number>): string {
+  return t(key as MessageKey, params);
+}

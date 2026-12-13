@@ -1,0 +1,138 @@
+<script lang="ts">
+  import { tk, t } from '../../i18n/i18n.svelte';
+  import { groupCurrent, round1 } from '../../schema/calc';
+  import { COL_W, layoutPanel, TOP } from '../../schema/layout';
+  import { cableOf, params } from '../../schema/topology';
+  import { catalog } from '../../catalog/catalogStore.svelte';
+  import type { Editor } from './editor.svelte';
+  import { shortParams } from './format';
+  import Symbol from './Symbol.svelte';
+
+  let { editor }: { editor: Editor } = $props();
+
+  const project = $derived(editor.project);
+  const layout = $derived(layoutPanel(project, editor.panelNo));
+  const panel = $derived(project.panels.find((p) => p.panelNo === editor.panelNo));
+  const feeder = $derived(panel?.feederCableId ? project.cables.find((c) => c.id === panel.feederCableId) : undefined);
+  const sel = $derived(editor.selection);
+  const es = $derived(project.earthingSystem);
+  const rText = $derived(project.earthResistanceOhm !== undefined ? t('earth.r', { r: project.earthResistanceOhm }) : t('earth.rUnset'));
+
+  function clip(s: string, n: number) {
+    return s.length > n ? s.slice(0, n - 1) + '…' : s;
+  }
+</script>
+
+<div class="diagram-wrap">
+  <svg width={layout.width} height={layout.height} viewBox="0 0 {layout.width} {layout.height}" role="img" aria-label={t('tab.diagram')}>
+    <!-- Earthing block (B5) -->
+    <g class="earth" transform="translate(12 12)">
+      <text x="0" y="10" class="t-small b">{t('earth.title')}: {es}</text>
+      {#if es === 'TN-C-S'}
+        <text x="0" y="30" class="t-small">PEN</text>
+        <line x1="26" y1="26" x2="60" y2="26" /><circle cx="60" cy="26" r="2.5" class="dot" />
+        <line x1="60" y1="26" x2="90" y2="16" /><text x="94" y="19" class="t-small">N</text>
+        <line x1="60" y1="26" x2="90" y2="38" /><text x="94" y="42" class="t-small">PE → {t('earth.gzsh')}</text>
+        <text x="74" y="74" class="t-small">{t('earth.split')}; {t('earth.repeat')}, {rText}</text>
+        <line x1="60" y1="28" x2="60" y2="70" /><line x1="52" y1="70" x2="68" y2="70" /><line x1="55" y1="74" x2="65" y2="74" /><line x1="58" y1="78" x2="62" y2="78" />
+      {:else if es === 'TN-S'}
+        <text x="0" y="30" class="t-small">N</text><line x1="14" y1="26" x2="90" y2="26" />
+        <text x="0" y="48" class="t-small">PE</text><line x1="18" y1="44" x2="90" y2="44" /><text x="94" y="48" class="t-small">{t('earth.gzsh')}</text>
+      {:else}
+        <text x="0" y="30" class="t-small">N</text><line x1="14" y1="26" x2="90" y2="26" />
+        <text x="0" y="48" class="t-small">PE</text><line x1="18" y1="44" x2="60" y2="44" />
+        <line x1="60" y1="44" x2="60" y2="64" /><line x1="52" y1="64" x2="68" y2="64" /><line x1="55" y1="68" x2="65" y2="68" /><line x1="58" y1="72" x2="62" y2="72" />
+        <text x="74" y="48" class="t-small">{t('earth.gzsh')} — {t('earth.conductor')} — {t('earth.electrode')}, {rText}</text>
+        <text x="74" y="66" class="t-small warn">{t('earth.ttNote')}</text>
+      {/if}
+    </g>
+
+    <!-- Supply / feeder -->
+    <g
+      class="hit"
+      class:selected={sel?.kind === 'start'}
+      role="button"
+      tabindex="0"
+      onclick={() => (editor.selection = { kind: 'start' })}
+      onkeydown={(e) => e.key === 'Enter' && (editor.selection = { kind: 'start' })}
+    >
+      <rect x={layout.inputX - 50} y={TOP - 62} width="100" height="26" rx="4" class="box" />
+      <text x={layout.inputX} y={TOP - 45} text-anchor="middle" class="t-small b">{t('panel.start')}</text>
+      {#if feeder}
+        <text x={layout.inputX + 56} y={TOP - 45} class="t-small">{feeder.type} {feeder.cores}×{feeder.sectionMm2}{feeder.lengthM ? `, ${feeder.lengthM} м` : ''}</text>
+      {/if}
+      <line x1={layout.inputX} y1={TOP - 36} x2={layout.inputX} y2={TOP - 26} class="wire" />
+    </g>
+
+    {#each layout.wires as w, i (i)}
+      <line x1={w[0]} y1={w[1]} x2={w[2]} y2={w[3]} class="wire" />
+    {/each}
+
+    {#each layout.nodes as n (n.device.id)}
+      {@const p = params(n.device, catalog.items)}
+      {@const level = editor.levelFor(n.device.id)}
+      <g
+        class="hit dev"
+        class:selected={sel?.kind === 'device' && sel.id === n.device.id}
+        class:error={level === 'error'}
+        class:warning={level === 'warning'}
+        role="button"
+        tabindex="0"
+        onclick={() => (editor.selection = { kind: 'device', id: n.device.id })}
+        onkeydown={(e) => e.key === 'Enter' && (editor.selection = { kind: 'device', id: n.device.id })}
+      >
+        <rect x={n.x - 22} y={n.y - 28} width="44" height="56" class="halo" />
+        <Symbol fc={n.device.functionClass} x={n.x} y={n.y} />
+        <text x={n.x + 18} y={n.y - 8} class="t-des">{editor.designations.get(n.device.id) ?? ''}</text>
+        <text x={n.x + 18} y={n.y + 6} class="t-small">{shortParams(n.device.functionClass, p)}</text>
+        {#if level}<circle cx={n.x - 16} cy={n.y - 20} r="5" class="badge" />{/if}
+      </g>
+    {/each}
+
+    {#each layout.groups as g (g.group.groupNo)}
+      {@const cable = cableOf(project, g.group)}
+      {@const i = groupCurrent(g.group)}
+      {@const level = editor.levelFor(undefined, g.group.groupNo)}
+      <g
+        class="hit grp"
+        class:selected={sel?.kind === 'group' && sel.groupNo === g.group.groupNo}
+        class:error={level === 'error'}
+        class:warning={level === 'warning'}
+        role="button"
+        tabindex="0"
+        onclick={() => (editor.selection = { kind: 'group', groupNo: g.group.groupNo })}
+        onkeydown={(e) => e.key === 'Enter' && (editor.selection = { kind: 'group', groupNo: g.group.groupNo })}
+      >
+        <rect x={g.x - COL_W / 2 + 4} y={g.y + 6} width={COL_W - 8} height="112" rx="4" class="box" />
+        <text x={g.x - COL_W / 2 + 10} y={g.y + 22} class="t-small b">{g.group.groupNo}. {cable ? (editor.designations.get(cable.id) ?? '') : ''}</text>
+        <text x={g.x - COL_W / 2 + 10} y={g.y + 36} class="t-small">{clip(g.group.name || t('group.unnamed', { n: g.group.groupNo }), 18)}</text>
+        <text x={g.x - COL_W / 2 + 10} y={g.y + 50} class="t-small">{clip(tk(`purpose.${g.group.purpose}`), 18)}</text>
+        <text x={g.x - COL_W / 2 + 10} y={g.y + 64} class="t-small">P {g.group.loadKW ?? '—'} кВт · I {i !== undefined ? round1(i) : '—'} А</text>
+        <text x={g.x - COL_W / 2 + 10} y={g.y + 78} class="t-small">{project.phases === 3 ? g.group.phase : 'L1'}</text>
+        {#if cable}
+          <text x={g.x - COL_W / 2 + 10} y={g.y + 92} class="t-small">{clip(`${cable.type} ${cable.cores}×${cable.sectionMm2}`, 18)}</text>
+          <text x={g.x - COL_W / 2 + 10} y={g.y + 106} class="t-small">{cable.lengthM !== undefined ? `${cable.lengthM} м` : '— м'}</text>
+        {/if}
+        {#if level}<circle cx={g.x + COL_W / 2 - 12} cy={g.y + 18} r="5" class="badge" />{/if}
+      </g>
+    {/each}
+  </svg>
+</div>
+
+<style>
+  .diagram-wrap { overflow: auto; background: #fff; border: 1px solid var(--line); border-radius: 8px; max-height: 70vh; }
+  svg { display: block; color: #1d232b; }
+  .wire, .earth line { stroke: #1d232b; stroke-width: 1.6; }
+  .earth .dot { fill: #1d232b; }
+  .t-small { font-size: 10.5px; fill: #1d232b; font-family: system-ui, sans-serif; }
+  .t-des { font-size: 12px; font-weight: 700; fill: #1f4e79; font-family: ui-monospace, monospace; }
+  .b { font-weight: 600; }
+  .warn { fill: #9a5b00; }
+  .box { fill: #fafbfc; stroke: #c9d0d8; }
+  .halo { fill: transparent; stroke: none; }
+  .hit { cursor: pointer; outline: none; }
+  .hit:hover .halo, .hit:hover .box { stroke: #1f4e79; stroke-dasharray: 3 2; }
+  .selected .halo, .selected .box { stroke: #1f4e79; stroke-width: 2; fill: #e7eef6; }
+  .badge { fill: #9a5b00; }
+  .error .badge { fill: #b3261e; }
+</style>

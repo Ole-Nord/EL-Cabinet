@@ -69,7 +69,7 @@ describe('ProjectService with IndexedDB', () => {
 describe('migrations', () => {
   it('fills missing collections on old files', () => {
     const p = migrateProject({ id: 'x', number: '2026-001', schemaVersion: 1 });
-    expect(p.panels).toEqual([]);
+    expect(p.panels).toHaveLength(1);
     expect(p.loadPoints).toEqual([]);
   });
   it('refuses files from a newer app version', () => {
@@ -86,5 +86,15 @@ describe('two app instances (two tabs) on one database', () => {
       Array.from({ length: 10 }, (_, i) => (i % 2 ? s1 : s2).create(input(`P${i}`))),
     );
     expect(new Set(created.map((p) => p.number)).size).toBe(10);
+  });
+});
+
+describe('migration 1 → 2 (stage 3)', () => {
+  it('adds settings, panel 1 and group purpose to stage 1–2 files', () => {
+    const p = migrateProject({ id: 'x', number: '2026-001', schemaVersion: 1, panels: [], groups: [{ groupNo: 1, name: 'g' }] });
+    expect(p.schemaVersion).toBe(2);
+    expect(p.panels).toEqual([{ panelNo: 1, name: 'Щит 1', role: 'main' }]);
+    expect(p.settings.cableTable[0]).toEqual({ sectionMm2: 1.5, maxBreakerA: 10 });
+    expect(p.groups[0]?.purpose).toBe('other');
   });
 });
