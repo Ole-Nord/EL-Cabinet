@@ -84,13 +84,14 @@ export function evaluate(project: Project, catalog: CatalogItem[], rules: RuleDe
       if (dev && dp.inA !== undefined && current !== undefined && current > dp.inA)
         add('R2', { panelNo, deviceId: dev.id, groupNo: g.groupNo, params: { group: g.groupNo, current: round1(current), inA: dp.inA } });
 
-      // R4: bathroom / sockets / outdoor under RCD ≤ 30 mA
+      // R4: bathroom, wet appliances, sockets, outdoor under RCD ≤ 30 mA.
+      // Lighting is not required. The designer may waive it per group (rcdWaived).
       const r4 = def('R4');
-      const purposes = (r4?.params?.purposes as GroupPurpose[] | undefined) ?? ['bathroom', 'sockets', 'outdoor'];
+      const purposes = (r4?.params?.purposes as GroupPurpose[] | undefined) ?? ['bathroom', 'boiler', 'washer', 'wet', 'sockets', 'kitchen', 'outdoor'];
       const maxIdn = Number(r4?.params?.maxIdnMA ?? 30);
       const chain = groupChain(project, g);
       const rcds = chain.filter((d) => RESIDUAL.includes(d.functionClass));
-      if (r4 && purposes.includes(g.purpose)) {
+      if (r4 && purposes.includes(g.purpose) && !g.rcdWaived) {
         const ok = rcds.some((d) => {
           const idn = params(d, catalog).idnMA;
           return idn !== undefined && idn <= maxIdn;

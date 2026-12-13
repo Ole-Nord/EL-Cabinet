@@ -82,6 +82,8 @@ export type GroupPurpose =
   | 'bathroom'
   | 'boiler'
   | 'outdoor'
+  /** Other wet-area appliance (dishwasher, underfloor heating in a bathroom…). */
+  | 'wet'
   | 'other';
 
 export interface Panel {
@@ -110,6 +112,8 @@ export interface Group {
   /** Protective devices of the group (MCB or RCBO), ids from devices. */
   protectionIds: Uuid[];
   cableId?: Uuid;
+  /** Designer's decision to leave the group without an RCD (e.g. client's request): silences R4, listed in checks. */
+  rcdWaived?: boolean;
 }
 
 export interface Device {

@@ -14,6 +14,8 @@
   const enc = $derived(findItem(catalog.items, panel.enclosureRef)?.enclosure);
   const used = $derived(panelDevices(project, editor.panelNo).reduce((s, d) => s + (params(d, catalog.items).modules ?? 0), 0));
 
+  const waived = $derived(project.groups.filter((g) => g.panelNo === editor.panelNo && g.rcdWaived).map((g) => g.groupNo));
+
   function pick(v: (typeof editor.violations)[number]) {
     if (v.deviceId) editor.selection = { kind: 'device', id: v.deviceId };
     else if (v.groupNo !== undefined) editor.selection = { kind: 'group', groupNo: v.groupNo };
@@ -35,6 +37,9 @@
         </li>
       {/each}
     </ul>
+  {/if}
+  {#if waived.length > 0}
+    <p class="small waived">{t('checks.rcdWaived', { groups: waived.join(', ') })}</p>
   {/if}
   {#if enc}
     <p class="small">{t('panel.fill', { used, capacity: enc.rows * enc.modulesPerRow, fill: Math.round((used / (enc.rows * enc.modulesPerRow)) * 100) })}</p>

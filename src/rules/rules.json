@@ -4,7 +4,7 @@
     { "id": "R1", "level": "error", "enabled": true, "title": "In автомата ≤ допустимого для сечения кабеля" },
     { "id": "R2", "level": "error", "enabled": true, "title": "Iрасч группы ≤ In автомата" },
     { "id": "R3", "level": "warning", "enabled": true, "title": "In УЗО ≥ In вышестоящего аппарата или суммы нагрузки после него" },
-    { "id": "R4", "level": "error", "enabled": true, "title": "Ванная, розетки, улица — под УЗО IΔn ≤ 30 мА", "params": { "maxIdnMA": 30, "purposes": ["bathroom", "sockets", "outdoor"] } },
+    { "id": "R4", "level": "error", "enabled": true, "title": "Ванная, влажные приборы, розетки, улица — под УЗО IΔn ≤ 30 мА (можно снять решением проектировщика)", "params": { "maxIdnMA": 30, "purposes": ["bathroom", "boiler", "washer", "wet", "sockets", "kitchen", "outdoor"] } },
     { "id": "R5", "level": "warning", "enabled": true, "title": "Селективность УЗО: вышестоящее типа S и IΔn ≥ 3× нижестоящего", "params": { "ratio": 3 } },
     { "id": "R6", "level": "error", "enabled": true, "title": "TT: вводное УЗО или УЗО на каждой группе" },
     { "id": "R7", "level": "error", "enabled": true, "title": "Icn автомата ≥ тока КЗ на вводе", "params": { "defaultIscKA": 6 } },

@@ -86,7 +86,7 @@ describe('R3 RCD rating', () => {
   });
 });
 
-describe('R4 RCD ≤ 30 mA for bathroom, sockets, outdoor', () => {
+describe('R4 RCD ≤ 30 mA for bathroom, wet appliances, sockets, outdoor', () => {
   it('fires when a socket group has no RCD', () => {
     const p = apartment();
     dev(p, 'd-g3').parentId = 'd-main';
@@ -95,10 +95,32 @@ describe('R4 RCD ≤ 30 mA for bathroom, sockets, outdoor', () => {
   it('fires when the RCD is 100 mA', () => {
     const p = apartment();
     dev(p, 'd-rcd1').catalogRef = 'acti9-rcd-2p-63a-100ma-a-s';
-    expect(ids(p, 'R4').map((v) => v.groupNo)).toEqual([3, 4]);
+    expect(ids(p, 'R4').map((v) => v.groupNo)).toEqual([3, 4, 5, 6]);
   });
   it('accepts an RCBO as the RCD', () => {
     expect(ids(apartment(), 'R4')).toEqual([]); // group 9 is on an RCBO
+  });
+  it('covers boiler, washer and other wet appliances', () => {
+    const p = apartment();
+    dev(p, 'd-g8').parentId = 'd-main'; // boiler
+    dev(p, 'd-g6').parentId = 'd-main'; // washer
+    const g10 = p.groups.find((g) => g.groupNo === 10)!;
+    g10.purpose = 'wet';
+    dev(p, 'd-g10').parentId = 'd-main';
+    expect(ids(p, 'R4').map((v) => v.groupNo)).toEqual([6, 8, 10]);
+  });
+  it('does not require an RCD for lighting', () => {
+    const p = apartment();
+    expect(dev(p, 'd-g1').parentId).toBe('d-main');
+    expect(ids(p, 'R4')).toEqual([]);
+  });
+  it('is silenced by the designer waiver, the waiver does not silence R6', () => {
+    const p = apartment();
+    dev(p, 'd-g8').parentId = 'd-main';
+    p.groups.find((g) => g.groupNo === 8)!.rcdWaived = true;
+    expect(ids(p, 'R4')).toEqual([]);
+    p.earthingSystem = 'TT';
+    expect(ids(p, 'R6').map((v) => v.groupNo)).toContain(8);
   });
 });
 
@@ -240,7 +262,7 @@ describe('editing the chain', () => {
     const p = apartment();
     removeDevice(p, 'd-rcd1');
     expect(dev(p, 'd-g3').parentId).toBe('d-main');
-    expect(ids(p, 'R4').map((v) => v.groupNo)).toEqual([3, 4]);
+    expect(ids(p, 'R4').map((v) => v.groupNo)).toEqual([3, 4, 5, 6]);
   });
 });
 

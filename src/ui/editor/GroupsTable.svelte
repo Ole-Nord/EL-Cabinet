@@ -11,7 +11,7 @@
   let { editor, onopen }: { editor: Editor; onopen: (groupNo: number) => void } = $props();
   const project = $derived(editor.project);
   const groups = $derived(panelGroups(project, editor.panelNo));
-  const PURPOSES: GroupPurpose[] = ['lighting', 'sockets', 'kitchen', 'stove', 'washer', 'bathroom', 'boiler', 'outdoor', 'other'];
+  const PURPOSES: GroupPurpose[] = ['lighting', 'sockets', 'kitchen', 'stove', 'washer', 'bathroom', 'boiler', 'wet', 'outdoor', 'other'];
   const PHASES: GroupPhase[] = ['L1', 'L2', 'L3', '3ph'];
 </script>
 
