@@ -107,3 +107,44 @@ describe('purpose label', () => {
     expect(evaluate(p, BASE_CATALOG)).toEqual([]);
   });
 });
+
+import { duplicateDevice, insertIntoLine } from '../src/schema/edit';
+describe('context menu actions', () => {
+  it('duplicate a group device copies the circuit: new number, same purpose, load and cable', () => {
+    const p = apartment();
+    const r = duplicateDevice(p, 'd-g7')!;
+    expect(r.device.parentId).toBe('d-rcd2');
+    expect(r.device.catalogRef).toBe(dev(p, 'd-g7').catalogRef);
+    const src = p.groups.find((g) => g.groupNo === 7)!;
+    expect(r.group).toMatchObject({ groupNo: 11, purpose: src.purpose, loadKW: src.loadKW, protectionIds: [r.device.id] });
+    const c = p.cables.find((x) => x.id === r.group!.cableId)!;
+    expect(c).toMatchObject({ groupNo: 11, sectionMm2: 6 });
+    expect(c.id).not.toBe(src.cableId);
+    expect(ids(p, 'R11')).toEqual([]); // the copy gets its own designations (QF, W11)
+  });
+  it('duplicate a plain device keeps its feed, not its branch', () => {
+    const p = apartment();
+    const before = p.devices.length;
+    const r = duplicateDevice(p, 'd-rcd1')!;
+    expect(p.devices.length).toBe(before + 1);
+    expect(r.device.parentId).toBe('d-main');
+    expect(r.group).toBeUndefined();
+  });
+  it('insert into a line puts the device between feeder and fed', () => {
+    const p = apartment();
+    const km = insertIntoLine(p, 'd-g8', 'contactor', BASE_CATALOG)!;
+    expect(km.parentId).toBe('d-rcd2');
+    expect(dev(p, 'd-g8').parentId).toBe(km.id);
+    expect(ids(p, 'R15')).toEqual([]);
+  });
+});
+
+import { allowedNextIn } from '../src/schema/edit';
+describe('what comes next', () => {
+  it('nothing after a group breaker, a main breaker without group keeps its options', () => {
+    const p = apartment();
+    expect(allowedNextIn(p, dev(p, 'd-g8'))).toEqual([]);
+    const { device } = placeDevice(p, 1, 'mcb', undefined, BASE_CATALOG);
+    expect(allowedNextIn(p, device)).toContain('rcd');
+  });
+});

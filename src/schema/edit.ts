@@ -175,3 +175,58 @@ export function placeDevice(project: Project, panelNo: number, kind: AddKind, pa
   }
   return { device };
 }
+
+/**
+ * Duplicate (context menu, Ctrl+D): same type, catalog item, parameters and feed.
+ * A group device copies its group too (new number, same purpose, load and cable),
+ * like "copy circuit" in schematic CAD. The branch below is not copied.
+ */
+export function duplicateDevice(project: Project, id: Uuid): { device: Device; group?: Group } | undefined {
+  const src = byId(project, id);
+  if (!src) return undefined;
+  const srcGroup = project.groups.find((g) => g.protectionIds.includes(id));
+  const device: Device = {
+    id: newId(),
+    panelNo: src.panelNo,
+    functionClass: src.functionClass,
+    ...(src.catalogRef ? { catalogRef: src.catalogRef } : {}),
+    ...(src.parentId ? { parentId: src.parentId } : {}),
+    ...(src.detached ? { detached: true } : {}),
+    ...(src.label ? { label: src.label } : {}),
+    ...(src.overrides ? { overrides: { ...src.overrides } } : {}),
+    ...(src.diagram ? { diagram: { x: src.diagram.x + 120, y: src.diagram.y } } : {}),
+  };
+  project.devices.push(device);
+  if (!srcGroup) return { device };
+  const groupNo = Math.max(0, ...panelGroups(project, src.panelNo).map((g) => g.groupNo)) + 1;
+  const srcCable = srcGroup.cableId ? project.cables.find((c) => c.id === srcGroup.cableId) : undefined;
+  const cable = srcCable ? { ...srcCable, id: newId(), groupNo } : undefined;
+  if (cable) project.cables.push(cable);
+  const { diagram: _d, rcdWaived: _w, ...rest } = srcGroup;
+  const group: Group = { ...rest, groupNo, name: srcGroup.name, protectionIds: [device.id], ...(cable ? { cableId: cable.id } : {}) };
+  delete (group as Partial<Group>).cableId;
+  if (cable) group.cableId = cable.id;
+  project.groups.push(group);
+  return { device, group };
+}
+
+/** Insert a new device into the line feeding `childId` (context menu on a line). */
+export function insertIntoLine(project: Project, childId: Uuid, kind: AddKind, catalog: CatalogItem[]): Device | undefined {
+  const child = byId(project, childId);
+  if (!child || kind === 'group' || kind === 'groupRcbo') return undefined;
+  const fc = (kind === 'rcdInput' ? 'rcd' : kind) as FunctionClass;
+  const device = addDevice(project, child.panelNo, child.parentId, fc, catalog);
+  if (child.detached) device.detached = true;
+  child.parentId = device.id;
+  delete child.detached;
+  return device;
+}
+
+/** Kinds that can go into an existing line (in series). */
+export const LINE_KINDS: AddKind[] = ['rcd', 'contactor', 'voltageRelay', 'impulseRelay', 'timer', 'switchDisconnector', 'meter'];
+
+/** allowedNext, aware of the project: a group's own breaker is the end of its branch. */
+export function allowedNextIn(project: Project, device: Device | undefined): AddKind[] {
+  if (device && project.groups.some((g) => g.protectionIds.includes(device.id))) return [];
+  return allowedNext(device);
+}

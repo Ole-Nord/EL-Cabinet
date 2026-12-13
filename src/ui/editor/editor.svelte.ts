@@ -1,7 +1,7 @@
 import { catalog } from '../../catalog/catalogStore.svelte';
 import type { FunctionClass, Project, Uuid } from '../../model/types';
 import { evaluate, type Violation } from '../../rules/evaluate';
-import { addDevice, addGroup, insertInSeries, IN_SERIES, placeDevice, removeDevice, removeGroup, setParent, type AddKind } from '../../schema/edit';
+import { addDevice, addGroup, duplicateDevice, insertInSeries, insertIntoLine, IN_SERIES, placeDevice, removeDevice, removeGroup, setParent, type AddKind } from '../../schema/edit';
 import { projectDesignations } from '../../schema/marking';
 import { projects } from '../../services';
 import { scheduleSync } from '../../sync/syncController.svelte';
@@ -13,6 +13,8 @@ export type Selection =
   | null;
 
 const SAVE_DELAY_MS = 600;
+const HISTORY_MERGE_MS = 700;
+const HISTORY_MAX = 100;
 
 /** Working copy of one open project: edits, autosave, live checks. */
 export class Editor {
@@ -26,17 +28,84 @@ export class Editor {
   violations: Violation[] = $derived(evaluate(this.project, catalog.items));
   designations: Map<Uuid, string> = $derived(projectDesignations(this.project));
 
+  // Undo / redo (Ctrl+Z, Ctrl+Y): snapshots after each change; quick successive
+  // changes (typing in a field) merge into one step.
+  private past: Project[] = [];
+  private future: Project[] = [];
+  private present: Project;
+  private lastCommit = 0;
+  canUndo = $state(false);
+  canRedo = $state(false);
+  /** Ask the inspector to focus a field (double click, F2). */
+  focus = $state<{ field: 'label' | 'name'; tick: number }>({ field: 'label', tick: 0 });
+  focusField(field: 'label' | 'name') {
+    this.focus = { field, tick: this.focus.tick + 1 };
+  }
+  /** Device copied with Ctrl+C, pasted with Ctrl+V. */
+  clipboard = $state<Uuid | undefined>();
+
   constructor(initial: Project, private onSaved: (p: Project) => void) {
     this.project = $state.snapshot(initial) as Project;
+    this.present = $state.snapshot(this.project) as Project;
+  }
+
+  private commit() {
+    const snap = $state.snapshot(this.project) as Project;
+    const now = Date.now();
+    if (now - this.lastCommit > HISTORY_MERGE_MS || this.past.length === 0) {
+      this.past.push(this.present);
+      if (this.past.length > HISTORY_MAX) this.past.shift();
+    }
+    this.present = snap;
+    this.lastCommit = now;
+    this.future = [];
+    this.syncFlags();
+  }
+  private syncFlags() {
+    this.canUndo = this.past.length > 0;
+    this.canRedo = this.future.length > 0;
+  }
+  private restore(p: Project) {
+    const updatedAt = this.project.updatedAt;
+    this.project = structuredClone(p);
+    this.project.updatedAt = updatedAt;
+    this.present = p;
+    this.lastCommit = 0;
+    if (this.selection?.kind === 'device' && !this.project.devices.some((d) => d.id === (this.selection as { id: Uuid }).id)) this.selection = null;
+    this.syncFlags();
+    this.schedule();
+  }
+  undo() {
+    const prev = this.past.pop();
+    if (!prev) return;
+    this.future.push(this.present);
+    this.restore(prev);
+  }
+  redo() {
+    const next = this.future.pop();
+    if (!next) return;
+    this.past.push(this.present);
+    this.restore(next);
   }
 
   /** A newer copy arrived by sync: take it unless local edits are waiting. */
   external(p: Project) {
-    if (!this.pending && p.updatedAt > this.project.updatedAt) this.project = $state.snapshot(p) as Project;
+    if (!this.pending && p.updatedAt > this.project.updatedAt) {
+      this.project = $state.snapshot(p) as Project;
+      this.present = $state.snapshot(p) as Project;
+      this.past = [];
+      this.future = [];
+      this.syncFlags();
+    }
   }
 
   /** Call after every change of `project`. */
   changed() {
+    this.commit();
+    this.schedule();
+  }
+
+  private schedule() {
     this.pending = true;
     clearTimeout(this.timer);
     this.timer = setTimeout(() => void this.flush(), SAVE_DELAY_MS);
@@ -83,6 +152,26 @@ export class Editor {
     const ok = setParent(this.project, to, from);
     if (ok) this.changed();
     return ok;
+  }
+
+  duplicate(id: Uuid, parentId?: Uuid) {
+    const r = duplicateDevice(this.project, id);
+    if (!r) return;
+    if (parentId !== undefined && parentId !== id) setParent(this.project, r.device.id, parentId);
+    this.selection = r.group ? { kind: 'group', groupNo: r.group.groupNo } : { kind: 'device', id: r.device.id };
+    this.changed();
+  }
+
+  insertIntoLine(childId: Uuid, kind: AddKind) {
+    const d = insertIntoLine(this.project, childId, kind, catalog.items);
+    if (!d) return;
+    this.selection = { kind: 'device', id: d.id };
+    this.changed();
+  }
+
+  disconnect(id: Uuid) {
+    setParent(this.project, id, 'none');
+    this.changed();
   }
 
   removeDevice(id: Uuid) {
