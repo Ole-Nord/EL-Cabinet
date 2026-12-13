@@ -1,7 +1,7 @@
 <script lang="ts">
   import { tk, t } from '../../i18n/i18n.svelte';
   import { groupCurrent, round1 } from '../../schema/calc';
-  import { COL_W, layoutPanel, TOP } from '../../schema/layout';
+  import { COL_W, GRID, layoutPanel, moveSubtree, snap, subtreeIds, type Layout } from '../../schema/layout';
   import { cableOf, params } from '../../schema/topology';
   import { catalog } from '../../catalog/catalogStore.svelte';
   import type { Editor } from './editor.svelte';
@@ -18,13 +18,59 @@
   const es = $derived(project.earthingSystem);
   const rText = $derived(project.earthResistanceOhm !== undefined ? t('earth.r', { r: project.earthResistanceOhm }) : t('earth.rUnset'));
 
+  // Dragging (PC only, B1): mouse/pen moves a device or a group label on the grid;
+  // Shift + drag moves the device with everything below it. Positions are written
+  // live (wires follow), saved once on release.
+  type Drag = { kind: 'device' | 'group'; key: string; x0: number; y0: number; ox: number; oy: number; base: Layout; ids: string[]; moved: boolean };
+  let drag: Drag | undefined;
+  let dragging = $state(false);
+  let justDragged = false;
+
+  function startDrag(e: PointerEvent, kind: 'device' | 'group', key: string, ox: number, oy: number) {
+    if (e.pointerType === 'touch' || e.button !== 0) return;
+    (e.currentTarget as Element).setPointerCapture(e.pointerId);
+    const base = $state.snapshot(layout) as Layout;
+    const ids = kind === 'device' ? (e.shiftKey ? subtreeIds(project, key) : [key]) : [];
+    drag = { kind, key, x0: e.clientX, y0: e.clientY, ox, oy, base, ids, moved: false };
+  }
+  function moveDrag(e: PointerEvent) {
+    if (!drag) return;
+    const dx = e.clientX - drag.x0;
+    const dy = e.clientY - drag.y0;
+    if (!drag.moved && Math.hypot(dx, dy) < 4) return;
+    drag.moved = true;
+    dragging = true;
+    const sx = snap(drag.ox + dx) - drag.ox;
+    const sy = snap(drag.oy + dy) - drag.oy;
+    if (drag.kind === 'device') moveSubtree(project, drag.base, drag.ids, sx, sy);
+    else {
+      const g = project.groups.find((x) => x.panelNo === editor.panelNo && String(x.groupNo) === drag!.key);
+      if (g) g.diagram = { x: drag.ox + sx, y: drag.oy + sy };
+    }
+  }
+  function up() {
+    justDragged = !!drag?.moved;
+    if (drag?.moved) editor.changed();
+    drag = undefined;
+    dragging = false;
+  }
+  function select(s: typeof editor.selection) {
+    // A finished drag is not a click.
+    if (justDragged) { justDragged = false; return; }
+    editor.selection = s;
+  }
+
   function clip(s: string, n: number) {
     return s.length > n ? s.slice(0, n - 1) + '…' : s;
   }
 </script>
 
 <div class="diagram-wrap">
-  <svg width={layout.width} height={layout.height} viewBox="0 0 {layout.width} {layout.height}" role="img" aria-label={t('tab.diagram')}>
+  <svg width={layout.width} height={layout.height} viewBox="0 0 {layout.width} {layout.height}" role="img" aria-label={t('tab.diagram')} class:dragging>
+    <defs>
+      <pattern id="grid" width={GRID} height={GRID} patternUnits="userSpaceOnUse"><circle cx="0" cy="0" r="0.7" class="gdot" /></pattern>
+    </defs>
+    <rect x="0" y="0" width={layout.width} height={layout.height} fill="url(#grid)" class="grid" />
     <!-- Earthing block (B5) -->
     <g class="earth" transform="translate(12 12)">
       <text x="0" y="10" class="t-small b">{t('earth.title')}: {es}</text>
@@ -56,12 +102,12 @@
       onclick={() => (editor.selection = { kind: 'start' })}
       onkeydown={(e) => e.key === 'Enter' && (editor.selection = { kind: 'start' })}
     >
-      <rect x={layout.inputX - 50} y={TOP - 62} width="100" height="26" rx="4" class="box" />
-      <text x={layout.inputX} y={TOP - 45} text-anchor="middle" class="t-small b">{t('panel.start')}</text>
+      <rect x={layout.inputX - 50} y={layout.inputY - 62} width="100" height="26" rx="4" class="box" />
+      <text x={layout.inputX} y={layout.inputY - 45} text-anchor="middle" class="t-small b">{t('panel.start')}</text>
       {#if feeder}
-        <text x={layout.inputX + 56} y={TOP - 45} class="t-small">{feeder.type} {feeder.cores}×{feeder.sectionMm2}{feeder.lengthM ? `, ${feeder.lengthM} м` : ''}</text>
+        <text x={layout.inputX + 56} y={layout.inputY - 45} class="t-small">{feeder.type} {feeder.cores}×{feeder.sectionMm2}{feeder.lengthM ? `, ${feeder.lengthM} м` : ''}</text>
       {/if}
-      <line x1={layout.inputX} y1={TOP - 36} x2={layout.inputX} y2={TOP - 26} class="wire" />
+      <line x1={layout.inputX} y1={layout.inputY - 36} x2={layout.inputX} y2={layout.inputY - 26} class="wire" />
     </g>
 
     {#each layout.wires as w, i (i)}
@@ -78,7 +124,10 @@
         class:warning={level === 'warning'}
         role="button"
         tabindex="0"
-        onclick={() => (editor.selection = { kind: 'device', id: n.device.id })}
+        onpointerdown={(e) => startDrag(e, 'device', n.device.id, n.x, n.y)}
+        onpointermove={moveDrag}
+        onpointerup={up}
+        onclick={() => select({ kind: 'device', id: n.device.id })}
         onkeydown={(e) => e.key === 'Enter' && (editor.selection = { kind: 'device', id: n.device.id })}
       >
         <rect x={n.x - 22} y={n.y - 28} width="44" height="56" class="halo" />
@@ -100,7 +149,10 @@
         class:warning={level === 'warning'}
         role="button"
         tabindex="0"
-        onclick={() => (editor.selection = { kind: 'group', groupNo: g.group.groupNo })}
+        onpointerdown={(e) => startDrag(e, 'group', String(g.group.groupNo), g.x, g.y)}
+        onpointermove={moveDrag}
+        onpointerup={up}
+        onclick={() => select({ kind: 'group', groupNo: g.group.groupNo })}
         onkeydown={(e) => e.key === 'Enter' && (editor.selection = { kind: 'group', groupNo: g.group.groupNo })}
       >
         <rect x={g.x - COL_W / 2 + 4} y={g.y + 6} width={COL_W - 8} height="112" rx="4" class="box" />
@@ -134,5 +186,9 @@
   .hit:hover .halo, .hit:hover .box { stroke: #1f4e79; stroke-dasharray: 3 2; }
   .selected .halo, .selected .box { stroke: #1f4e79; stroke-width: 2; fill: #e7eef6; }
   .badge { fill: #9a5b00; }
+  .gdot { fill: #c9d0d8; }
+  .grid { pointer-events: none; }
+  .dev, .grp { cursor: grab; }
+  .dragging .dev, .dragging .grp { cursor: grabbing; }
   .error .badge { fill: #b3261e; }
 </style>

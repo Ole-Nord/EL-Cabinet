@@ -218,5 +218,10 @@
   "purpose.wet": "Cita mitrās vides iekārta",
   "group.rcdWaived": "Bez RCD pēc projektētāja lēmuma (atceļ R4)",
   "checks.rcdWaived": "Bez RCD pēc projektētāja lēmuma: grupas {groups}",
-  "dev.latinOnly": "Marķējumā tikai latīņu burti, cipari, '.', '+' un '-'."
+  "dev.latinOnly": "Marķējumā tikai latīņu burti, cipari, '.', '+' un '-'.",
+  "diagram.dragHint": "Datorā ierīces un grupu parakstus var vilkt ar peli; Shift + vilkšana pārvieto ierīci ar visu, kas zem tās.",
+  "diagram.autoLayout": "Izkārtot automātiski",
+  "diagram.branch": "Zars zem šīs ierīces shēmā:",
+  "diagram.branchDown": "kolonnā",
+  "diagram.branchRight": "rindā"
 }
