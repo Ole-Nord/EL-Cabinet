@@ -214,5 +214,8 @@
   "rule.R10": "Korpuss aizpildīts par {fill} % ({used} no {capacity} mod.), rezerve mazāka par 20 %",
   "rule.R11": "Apzīmējums {designation} atkārtojas ({count} reizes)",
   "add.rcdInput": "Ievada noplūdes slēdzis (virknē)",
-  "add.rcd": "Grupas noplūdes slēdzis"
+  "add.rcd": "Grupas noplūdes slēdzis",
+  "purpose.wet": "Cita mitrās vides iekārta",
+  "group.rcdWaived": "Bez RCD pēc projektētāja lēmuma (atceļ R4)",
+  "checks.rcdWaived": "Bez RCD pēc projektētāja lēmuma: grupas {groups}"
 }

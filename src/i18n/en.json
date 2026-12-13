@@ -214,5 +214,8 @@
   "rule.R10": "Enclosure {fill} % full ({used} of {capacity} modules), spare below 20 %",
   "rule.R11": "Designation {designation} is used {count} times",
   "add.rcdInput": "Input RCD (in series)",
-  "add.rcd": "Group RCD"
+  "add.rcd": "Group RCD",
+  "purpose.wet": "Other wet-area appliance",
+  "group.rcdWaived": "No RCD by designer's decision (silences R4)",
+  "checks.rcdWaived": "No RCD by designer's decision: groups {groups}"
 }

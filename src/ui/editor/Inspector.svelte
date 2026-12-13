@@ -31,7 +31,7 @@
   );
   const feeder = $derived(panel.feederCableId ? project.cables.find((c) => c.id === panel.feederCableId) : undefined);
 
-  const PURPOSES: GroupPurpose[] = ['lighting', 'sockets', 'kitchen', 'stove', 'washer', 'bathroom', 'boiler', 'outdoor', 'other'];
+  const PURPOSES: GroupPurpose[] = ['lighting', 'sockets', 'kitchen', 'stove', 'washer', 'bathroom', 'boiler', 'wet', 'outdoor', 'other'];
   const PHASES: GroupPhase[] = ['L1', 'L2', 'L3', '3ph'];
   const POLES: Poles[] = ['1P', '1P+N', '2P', '3P', '3P+N', '4P'];
 
@@ -198,6 +198,7 @@
         <label>{t('group.cos')}<input inputmode="decimal" value={group.cosPhi ?? ''} oninput={(e) => { const v = num(e.currentTarget.value); if (v === undefined) delete group.cosPhi; else group.cosPhi = v; editor.changed(); }} /></label>
       </div>
       <p class="small">{t('group.current')}: <b>{current !== undefined ? round1(current) : '—'}</b></p>
+      <label class="inline"><input type="checkbox" checked={group.rcdWaived ?? false} onchange={(e) => { if (e.currentTarget.checked) group.rcdWaived = true; else delete group.rcdWaived; editor.changed(); }} /> {t('group.rcdWaived')}</label>
       {#if gd}
         <button class="ghost" onclick={() => (editor.selection = { kind: 'device', id: gd.id })}>
           {t('group.protection')}: {editor.designations.get(gd.id)} {shortParams(gd.functionClass, params(gd, catalog.items))} →
