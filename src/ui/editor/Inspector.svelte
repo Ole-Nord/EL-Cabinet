@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isLatinDesignation } from '../../schema/marking';
   import { catalog } from '../../catalog/catalogStore.svelte';
   import { findItem } from '../../catalog/catalog';
   import { SERIES } from '../../catalog/types';
@@ -172,6 +173,7 @@
       </label>
       {#if device.designationPinned}
         <label>{t('dev.designation')}<input value={device.designation ?? ''} oninput={(e) => { device.designation = e.currentTarget.value; editor.changed(); }} /></label>
+        {#if !isLatinDesignation(device.designation ?? '')}<p class="small warn-text">{t('dev.latinOnly')}</p>{/if}
       {/if}
     </div>
   {:else if group}

@@ -1,8 +1,10 @@
 <script lang="ts">
   import type { FunctionClass } from '../../model/types';
 
-  // Simplified single-line symbols after IEC 60617, drawn from memory.
-  // UNVERIFIED: shapes not checked against IEC 60617 / GOST 2.755.
+  // Simplified single-line symbols after GOST 2.755 (user decision 13.12: always GOST,
+  // no IEC/GOST toggle). Drawn from memory; for these devices the shapes are believed
+  // to match IEC 60617.
+  // UNVERIFIED: shapes not checked against GOST 2.755.
   interface Props {
     fc: FunctionClass;
     x: number;

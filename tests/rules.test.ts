@@ -287,3 +287,17 @@ describe('R1 default table: 4 mm² = 20 A (Oleg, 2026-12-13)', () => {
     expect(ids(p, 'R1')).toEqual([]);
   });
 });
+
+import { isLatinDesignation, projectDesignations } from '../src/schema/marking';
+describe('Latin-only designations', () => {
+  it('all generated designations of the apartment are Latin', () => {
+    const p = apartment();
+    for (const d of projectDesignations(p).values()) expect(isLatinDesignation(d), d).toBe(true);
+  });
+  it('flags Cyrillic in a manual designation', () => {
+    expect(isLatinDesignation('QF1')).toBe(true);
+    expect(isLatinDesignation('+P3-QF1')).toBe(true);
+    expect(isLatinDesignation('ЩР1')).toBe(false);
+    expect(isLatinDesignation('QF1а')).toBe(false);
+  });
+});

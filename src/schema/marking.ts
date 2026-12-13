@@ -60,3 +60,10 @@ export function projectDesignations(project: Project): Map<Uuid, string> {
   for (const p of project.panels) for (const [k, v] of panelDesignations(project, p.panelNo)) out.set(k, v);
   return out;
 }
+
+/** Short designations of devices and cables use Latin letters only (user decision 13.12). */
+const LATIN_DESIGNATION = /^[A-Za-z0-9.+\-]*$/;
+
+export function isLatinDesignation(value: string): boolean {
+  return LATIN_DESIGNATION.test(value);
+}

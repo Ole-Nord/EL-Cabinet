@@ -170,7 +170,7 @@
   "earth.r": "R = {r} Ohm",
   "earth.rUnset": "R = ? Ohm",
   "earth.ttNote": "TT: RCD protection required (R6)",
-  "diagram.symbolsNote": "Symbols per IEC 60617, drawn from memory (unverified). Tap a device or circuit to edit it.",
+  "diagram.symbolsNote": "Symbols per GOST 2.755, drawn from memory (unverified). Tap a device or circuit to edit it.",
   "diagram.select": "Tap a device, a circuit or “Supply”.",
   "catalog.title": "Schneider device catalog",
   "catalog.series": "Series",
@@ -217,5 +217,6 @@
   "add.rcd": "Group RCD",
   "purpose.wet": "Other wet-area appliance",
   "group.rcdWaived": "No RCD by designer's decision (silences R4)",
-  "checks.rcdWaived": "No RCD by designer's decision: groups {groups}"
+  "checks.rcdWaived": "No RCD by designer's decision: groups {groups}",
+  "dev.latinOnly": "Designations use Latin letters, digits, '.', '+' and '-' only."
 }
