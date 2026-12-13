@@ -24,11 +24,16 @@ export interface Layout {
   groups: { group: Group; x: number; y: number }[];
   /** Orthogonal connection segments [x1, y1, x2, y2]. */
   wires: [number, number, number, number][];
+  /** The same wires grouped by meaning, for hover and context menu: a feed line or a group cable. */
+  links: Link[];
   width: number;
   height: number;
   inputX: number;
   inputY: number;
 }
+
+export type Seg = [number, number, number, number];
+export type Link = { kind: 'feed'; from: Uuid; to: Uuid; segs: Seg[] } | { kind: 'cable'; from: Uuid; groupNo: number; segs: Seg[] };
 
 export function layoutPanel(project: Project, panelNo: number): Layout {
   const order = chainOrder(project, panelNo);
@@ -81,12 +86,14 @@ export function layoutPanel(project: Project, panelNo: number): Layout {
   const nodes = autoNodes.map((n) => (n.device.diagram ? { ...n, x: n.device.diagram.x, y: n.device.diagram.y } : n));
   const pos = new Map(nodes.map((n) => [n.device.id, n]));
   const wires: Layout['wires'] = [];
+  const links: Link[] = [];
 
   for (const n of nodes) {
     const parent = n.parentId ? pos.get(n.parentId) : undefined;
     if (!parent) continue;
-    if (parent.device.branchDir === 'down') wires.push(...trunk(parent.x, parent.y + 26, n.x, n.y - 26));
-    else wires.push(...route(parent.x, parent.y + 26, n.x, n.y - 26));
+    const segs = parent.device.branchDir === 'down' ? trunk(parent.x, parent.y + 26, n.x, n.y - 26) : route(parent.x, parent.y + 26, n.x, n.y - 26);
+    wires.push(...segs);
+    links.push({ kind: 'feed', from: parent.device.id, to: n.device.id, segs });
   }
 
   const groupRowY = TOP + maxRow * ROW_H + 40;
@@ -99,7 +106,9 @@ export function layoutPanel(project: Project, panelNo: number): Layout {
     const gx = g.diagram?.x ?? n.x;
     const gy = g.diagram?.y ?? n.y + (groupRowY - (auto?.y ?? n.y));
     groups.push({ group: g, x: gx, y: gy });
-    wires.push(...route(n.x, n.y + 26, gx, gy + 6));
+    const segs = route(n.x, n.y + 26, gx, gy + 6);
+    wires.push(...segs);
+    links.push({ kind: 'cable', from: n.device.id, groupNo: g.groupNo, segs });
   }
 
   const roots = nodes.filter((n) => !n.parentId && !n.side);
@@ -107,7 +116,7 @@ export function layoutPanel(project: Project, panelNo: number): Layout {
   const inputY = roots[0]?.y ?? TOP;
   const width = Math.max(560, ...nodes.map((n) => n.x + COL_W / 2 + 40), ...groups.map((g) => g.x + COL_W / 2 + 20));
   const height = Math.max(groupRowY + 150, ...nodes.map((n) => n.y + 80), ...groups.map((g) => g.y + 140));
-  return { nodes, groups, wires, width, height, inputX, inputY };
+  return { nodes, groups, wires, links, width, height, inputX, inputY };
 }
 
 /** Grid step for dragging, SVG units. */

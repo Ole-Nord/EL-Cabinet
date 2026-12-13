@@ -3,7 +3,7 @@
   import { SERIES } from '../../catalog/types';
   import { t, tk } from '../../i18n/i18n.svelte';
   import type { FunctionClass } from '../../model/types';
-  import { allowedNext, fitsPhases, type AddKind } from '../../schema/edit';
+  import { allowedNext, allowedNextIn, fitsPhases, type AddKind } from '../../schema/edit';
   import { byId } from '../../schema/topology';
   import type { Editor } from './editor.svelte';
 
@@ -50,7 +50,7 @@
 
   const sel = $derived(editor.selection);
   const selected = $derived(sel?.kind === 'device' ? byId(editor.project, sel.id) : undefined);
-  const next = $derived(new Set<string>(sel?.kind === 'start' ? allowedNext(undefined) : selected ? allowedNext(selected) : []));
+  const next = $derived(new Set<string>(sel?.kind === 'start' ? allowedNext(undefined) : selected ? allowedNextIn(editor.project, selected) : []));
 
   function click(e: Entry) {
     if (e.kind === 'enclosure') { editor.selection = { kind: 'start' }; return; }

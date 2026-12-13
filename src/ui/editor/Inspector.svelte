@@ -7,7 +7,7 @@
   import { i18n, t, tk } from '../../i18n/i18n.svelte';
   import type { Curve, DeviceParams, GroupPhase, GroupPurpose, Poles, RcdType } from '../../model/types';
   import { groupCurrent, round1 } from '../../schema/calc';
-  import { allowedNext, fitsPhases, setParent } from '../../schema/edit';
+  import { allowedNext, allowedNextIn, fitsPhases, setParent } from '../../schema/edit';
   import { byId, cableOf, groupDevice, params, possibleParents } from '../../schema/topology';
   import type { Editor } from './editor.svelte';
   import { num, shortParams } from './format';
@@ -44,6 +44,16 @@
   const parents = $derived(device ? possibleParents(project, device.id) : []);
   const feedValue = $derived(device ? (device.parentId ?? (device.detached ? 'none' : 'input')) : 'input');
   const groupOfDevice = $derived(device ? project.groups.find((g) => g.protectionIds.includes(device.id)) : undefined);
+  // Double click / F2 on the diagram focuses the label (device) or the name (group).
+  $effect(() => {
+    const f = editor.focus;
+    if (!f.tick) return;
+    queueMicrotask(() => {
+      const el = document.getElementById(f.field === 'label' ? 'insp-label' : 'insp-group-name') as HTMLInputElement | null;
+      el?.focus();
+      el?.select();
+    });
+  });
   function feed(v: string) {
     if (!device) return;
     setParent(project, device.id, v as 'input' | 'none');
@@ -88,7 +98,7 @@
     return project.cables.find((x) => x.id === c.id)!;
   }
 
-  const nextKinds = $derived(sel?.kind === 'start' ? allowedNext(undefined) : device ? allowedNext(device) : []);
+  const nextKinds = $derived(sel?.kind === 'start' ? allowedNext(undefined) : device ? allowedNextIn(project, device) : []);
   const addLabel = (k: string) => (k === 'group' || k === 'groupRcbo' || k === 'rcdInput' || k === 'rcd' ? tk(`add.${k}`) : tk(`fc.${k}`));
 </script>
 
@@ -131,7 +141,7 @@
       {#if !item?.verified}· <span class="warn-text">{t('dev.unverified')}</span>{/if}
     </p>
     <div class="form">
-      <label>{t('dev.label')}<input value={device.label ?? ''} placeholder={groupOfDevice?.name || t('dev.labelHint')} oninput={(e) => { const v = e.currentTarget.value; if (v) device.label = v; else delete device.label; editor.changed(); }} /></label>
+      <label>{t('dev.label')}<input id="insp-label" value={device.label ?? ''} placeholder={groupOfDevice?.name || t('dev.labelHint')} oninput={(e) => { const v = e.currentTarget.value; if (v) device.label = v; else delete device.label; editor.changed(); }} /></label>
       <label>{t('dev.feed')}
         <select value={feedValue} onchange={(e) => feed(e.currentTarget.value)}>
           <option value="input">{t('dev.feedInput')}</option>
@@ -204,7 +214,7 @@
     {@const current = groupCurrent(group)}
     <h3>{t('group.no')} {group.groupNo} · {group.name || t('group.unnamed', { n: group.groupNo })}</h3>
     <div class="form">
-      <label>{t('group.name')}<input value={group.name} oninput={(e) => { group.name = e.currentTarget.value; if (cable) cable.to = group.name; editor.changed(); }} /></label>
+      <label>{t('group.name')}<input id="insp-group-name" value={group.name} oninput={(e) => { group.name = e.currentTarget.value; if (cable) cable.to = group.name; editor.changed(); }} /></label>
       <div class="grid2">
         <label>{t('group.purpose')}
           <select value={group.purpose} onchange={(e) => { group.purpose = e.currentTarget.value as GroupPurpose; editor.changed(); }}>
