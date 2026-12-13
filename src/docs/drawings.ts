@@ -14,6 +14,7 @@ import { shortParams } from '../ui/editor/format';
 import { ICON_PATHS } from '../ui/plan/icons';
 import { clip, esc, fits, fmt, INK, line, rect, text } from './svg';
 import { symbolSvg } from './symbols';
+import { combBar, deviceFront, dinRail, PANEL_M, RAIL_Y, ROW_PITCH, ROW_TOP, topScrewsX } from './fronts';
 
 /** A drawing in its own units; the sheet scales it into the drawing field. */
 export interface Body {
@@ -142,15 +143,12 @@ export function structureBody(project: Project, catalog: CatalogItem[], lang: La
 
 // ---------------------------------------------------------------- panel front (layout)
 
-const LEVER = new Set(['mcb', 'rcbo', 'rcd', 'switchDisconnector', 'loadSwitch']);
-const combColor = (i: number) => `hsl(${(i * 67 + 200) % 360} 70% 45%)`;
+const combColor = (i: number) => `hsl(${(i * 67 + 200) % 360} 70% 40%)`;
+export { combColor };
 
-/** Front of the panel in millimetres (1 module = 17.5 mm, B8). */
+/** Front of the panel in millimetres, real proportions (1 module = 17.5 mm, B8). */
 export function layoutBody(project: Project, panelNo: number, catalog: CatalogItem[], lang: Lang): Body {
-  const M = 14;
-  const ROW = 128;
-  const TOP = 22;
-  const H = 86;
+  const M = PANEL_M;
   const des = projectDesignations(project);
   const box = railBox(project, panelNo, catalog);
   const placed = placements(project, panelNo, catalog);
@@ -158,33 +156,22 @@ export function layoutBody(project: Project, panelNo: number, catalog: CatalogIt
   const combList = combs(project, panelNo, catalog, placed);
   const W = Math.max(box.modulesPerRow, ...placed.map((p) => p.slot + p.modules)) * MODULE_MM;
   const xOf = (slot: number) => M + slot * MODULE_MM;
-  const yOf = (rail: number) => M + (rail - 1) * ROW;
+  const yOf = (rail: number) => M + (rail - 1) * ROW_PITCH + ROW_TOP;
   const encW = box.modulesPerRow * MODULE_MM + 2 * M;
-  const encH = (box.known ? box.rows : rails) * ROW + 2 * M;
-  const out: string[] = [rect(2, 2, encW - 4, encH - 4, { rx: 6, sw: 1.2, fill: '#f4f6f8', ...(box.known ? {} : { dash: '6 4' }) })];
+  const encH = (box.known ? box.rows : rails) * ROW_PITCH + 2 * M;
+  const out: string[] = [rect(1, 1, encW - 2, encH - 2, { rx: 6, sw: 1.2, fill: '#f1f3f5', ...(box.known ? {} : { dash: '6 4' }) })];
   for (let r = 1; r <= rails; r++) {
-    out.push(rect(M - 6, yOf(r) + TOP + 25, box.modulesPerRow * MODULE_MM + 12, 35, { fill: '#d7dde3', stroke: '#9aa5b1', sw: 0.6 }));
-    out.push(text(5, yOf(r) + TOP + 47, r, { size: 7, fill: '#6b7785' }));
+    out.push(dinRail(M - 6, yOf(r) + RAIL_Y, box.modulesPerRow * MODULE_MM + 12, box.known && r > box.rows ? '#f0c4bf' : undefined));
+    out.push(text(3, yOf(r) + RAIL_Y + 2, r, { size: 6, fill: '#6b7785' }));
   }
-  combList.forEach((c, i) => {
-    out.push(rect(xOf(c.slot) + 1, yOf(c.rail) + 6, c.modules * MODULE_MM - 2, 9, { rx: 2, fill: combColor(i), stroke: 'none' }));
-    out.push(text(xOf(c.slot) + 3, yOf(c.rail) + 13.2, c.poles, { size: 6, fill: '#fff', bold: true }));
-  });
   for (const p of placed) {
     const d = p.device;
-    const w = p.modules * MODULE_MM - 0.8;
-    const x0 = xOf(p.slot) + 0.4;
-    const y0 = yOf(p.rail) + TOP;
-    const g: string[] = [rect(0, 0, w, H, { rx: 1.5, fill: '#fff', stroke: '#5b6774', sw: 0.6 })];
-    const dn = des.get(d.id) ?? '';
-    g.push(text(w / 2, 11, dn, { size: Math.min(7, (w - 1.5) / Math.max(1, dn.length * 0.62)), bold: true, anchor: 'middle', mono: true }));
-    if (LEVER.has(d.functionClass)) g.push(rect(3, 32, w - 6, 15, { rx: 2, fill: '#2b3440', stroke: 'none' }));
-    else if (d.functionClass === 'meter') g.push(rect(3, 20, w - 6, 14, { rx: 1, fill: '#cfe3d4', stroke: '#5b6774', sw: 0.4 }));
-    else g.push(rect(4, 22, w - 8, 10, { rx: 1, fill: '#e8ecef', stroke: '#5b6774', sw: 0.4 }));
-    g.push(text(w / 2, 60, clip(shortParams(d.functionClass, params(d, catalog)), Math.floor(w / 2.6)), { size: 5.5, anchor: 'middle' }));
-    g.push(text(w / 2, 76, clip(labelOf(project, d), Math.floor(w / 2.2)), { size: 5, anchor: 'middle', fill: '#3d4a57' }));
-    out.push(`<g transform="translate(${x0} ${y0})">${g.join('')}</g>`);
+    out.push(`<g transform="translate(${xOf(p.slot)} ${yOf(p.rail)})">${deviceFront({ fc: d.functionClass, modules: p.modules, params: params(d, catalog), designation: des.get(d.id) ?? '', label: labelOf(project, d) })}</g>`);
   }
+  combList.forEach((c, i) => {
+    const xs = placed.filter((p) => c.deviceIds.includes(p.device.id) && p.device.id !== c.feederId).flatMap((p) => topScrewsX(p.device.functionClass, p.modules, params(p.device, catalog).poles).map((x) => xOf(p.slot) + x));
+    out.push(`<g transform="translate(0 ${yOf(c.rail)})">${combBar(combColor(i), c.poles, xs)}</g>`);
+  });
   // summary: combs and terminals
   let y = encH + 12;
   const lines: string[] = [];

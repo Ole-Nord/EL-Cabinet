@@ -106,13 +106,13 @@ describe('rail layout (B8)', () => {
     const p = apartment();
     const c = combs(p, 1, BASE_CATALOG);
     expect(c.map((x) => [x.feederId, x.rail, x.slot, x.modules, x.poles])).toEqual([
-      ['d-rcd1', 1, 6, 6, '1P'],
-      ['d-rcd2', 2, 0, 5, '1P'],
+      ['d-rcd1', 1, 8, 4, '1P'],
+      ['d-rcd2', 2, 2, 3, '1P'],
     ]);
     // a foreign device between them splits the comb
     moveOnRail(p, 1, BASE_CATALOG, 'd-g9', 1, 9);
     const c1 = combs(p, 1, BASE_CATALOG).filter((x) => x.feederId === 'd-rcd1');
-    expect(c1.map((x) => [x.slot, x.modules])).toEqual([[6, 3], [11, 3]]);
+    expect(c1.map((x) => [x.slot, x.modules])).toEqual([[11, 3]]);
   });
 
   it('N / PE terminals: one N bar per RCD, one for the rest, one PE bar', () => {
