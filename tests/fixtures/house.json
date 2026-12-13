@@ -49,7 +49,7 @@
       "enclosureRef": "easy9-enclosure-2x12",
       "feederCableId": "c-feed",
       "iscKA": 6,
-      "allowedPowerKW": 30
+      "allowedPowerKW": 17.3
     },
     {
       "panelNo": 2,
@@ -89,7 +89,7 @@
       "name": "ГРЩ в доме",
       "purpose": "other",
       "phase": "3ph",
-      "loadKW": 28.1,
+      "loadKW": 16.8,
       "cosPhi": 1,
       "protectionIds": [
         "d-1-g1"
@@ -103,7 +103,7 @@
       "name": "Кухня: розетки",
       "purpose": "kitchen",
       "phase": "L1",
-      "loadKW": 2.0,
+      "loadKW": 1.2,
       "cosPhi": 1,
       "protectionIds": [
         "d-2-g1"
@@ -116,7 +116,7 @@
       "name": "Гостиная: розетки",
       "purpose": "sockets",
       "phase": "L2",
-      "loadKW": 1.5,
+      "loadKW": 1.0,
       "cosPhi": 1,
       "protectionIds": [
         "d-2-g2"
@@ -129,7 +129,7 @@
       "name": "Освещение 1 этажа",
       "purpose": "lighting",
       "phase": "L3",
-      "loadKW": 0.5,
+      "loadKW": 0.3,
       "cosPhi": 1,
       "protectionIds": [
         "d-2-g3"
@@ -142,7 +142,7 @@
       "name": "Стиральная машина",
       "purpose": "washer",
       "phase": "L3",
-      "loadKW": 2.0,
+      "loadKW": 1.2,
       "cosPhi": 1,
       "protectionIds": [
         "d-2-g4"
@@ -155,7 +155,7 @@
       "name": "Бойлер",
       "purpose": "boiler",
       "phase": "L2",
-      "loadKW": 2.0,
+      "loadKW": 1.2,
       "cosPhi": 1,
       "protectionIds": [
         "d-2-g5"
@@ -168,7 +168,7 @@
       "name": "Плита",
       "purpose": "stove",
       "phase": "3ph",
-      "loadKW": 7.0,
+      "loadKW": 3.5,
       "cosPhi": 1,
       "protectionIds": [
         "d-2-g6"
@@ -181,7 +181,7 @@
       "name": "Улица: свет и розетки",
       "purpose": "outdoor",
       "phase": "L1",
-      "loadKW": 0.8,
+      "loadKW": 0.4,
       "cosPhi": 1,
       "protectionIds": [
         "d-2-g7"
@@ -194,7 +194,7 @@
       "name": "ЩР гараж",
       "purpose": "other",
       "phase": "3ph",
-      "loadKW": 6.7,
+      "loadKW": 4.1,
       "cosPhi": 1,
       "protectionIds": [
         "d-2-g8"
@@ -208,7 +208,7 @@
       "name": "ЩР 2-й этаж",
       "purpose": "other",
       "phase": "3ph",
-      "loadKW": 5.6,
+      "loadKW": 3.9,
       "cosPhi": 1,
       "protectionIds": [
         "d-2-g9"
@@ -222,7 +222,7 @@
       "name": "Гараж: свет",
       "purpose": "lighting",
       "phase": "L1",
-      "loadKW": 0.3,
+      "loadKW": 0.2,
       "cosPhi": 1,
       "protectionIds": [
         "d-3-g1"
@@ -235,7 +235,7 @@
       "name": "Гараж: розетки",
       "purpose": "sockets",
       "phase": "L2",
-      "loadKW": 1.0,
+      "loadKW": 0.8,
       "cosPhi": 1,
       "protectionIds": [
         "d-3-g2"
@@ -248,7 +248,7 @@
       "name": "Мастерская: розетка 3ф",
       "purpose": "sockets",
       "phase": "3ph",
-      "loadKW": 4.0,
+      "loadKW": 2.0,
       "cosPhi": 1,
       "protectionIds": [
         "d-3-g3"
@@ -261,7 +261,7 @@
       "name": "Ворота",
       "purpose": "other",
       "phase": "L3",
-      "loadKW": 0.7,
+      "loadKW": 0.6,
       "cosPhi": 1,
       "protectionIds": [
         "d-3-g4"
@@ -274,7 +274,7 @@
       "name": "Гараж: розетки 2",
       "purpose": "sockets",
       "phase": "L1",
-      "loadKW": 0.7,
+      "loadKW": 0.5,
       "cosPhi": 1,
       "protectionIds": [
         "d-3-g5"
@@ -287,7 +287,7 @@
       "name": "Освещение 2 этажа",
       "purpose": "lighting",
       "phase": "L2",
-      "loadKW": 0.6,
+      "loadKW": 0.4,
       "cosPhi": 1,
       "protectionIds": [
         "d-4-g1"
@@ -300,7 +300,7 @@
       "name": "Спальня 1: розетки",
       "purpose": "sockets",
       "phase": "L1",
-      "loadKW": 1.2,
+      "loadKW": 0.8,
       "cosPhi": 1,
       "protectionIds": [
         "d-4-g2"
@@ -313,7 +313,7 @@
       "name": "Спальня 2: розетки",
       "purpose": "sockets",
       "phase": "L2",
-      "loadKW": 1.2,
+      "loadKW": 0.8,
       "cosPhi": 1,
       "protectionIds": [
         "d-4-g3"
@@ -326,7 +326,7 @@
       "name": "Детская: розетки",
       "purpose": "sockets",
       "phase": "L3",
-      "loadKW": 1.0,
+      "loadKW": 0.8,
       "cosPhi": 1,
       "protectionIds": [
         "d-4-g4"
@@ -339,7 +339,7 @@
       "name": "Ванная 2 этажа",
       "purpose": "bathroom",
       "phase": "L3",
-      "loadKW": 1.0,
+      "loadKW": 0.6,
       "cosPhi": 1,
       "protectionIds": [
         "d-4-g5"
@@ -352,7 +352,7 @@
       "name": "Тёплый пол ванной",
       "purpose": "wet",
       "phase": "L1",
-      "loadKW": 0.6,
+      "loadKW": 0.5,
       "cosPhi": 1,
       "protectionIds": [
         "d-4-g6"
@@ -384,7 +384,7 @@
     {
       "id": "d-1-g1",
       "panelNo": 1,
-      "catalogRef": "acti9-mcb-3p-c50",
+      "catalogRef": "acti9-mcb-3p-c25",
       "functionClass": "mcb",
       "parentId": "d-1-rcd"
     },
@@ -467,14 +467,14 @@
     {
       "id": "d-2-g8",
       "panelNo": 2,
-      "catalogRef": "acti9-mcb-3p-c25",
+      "catalogRef": "acti9-mcb-3p-c16",
       "functionClass": "mcb",
       "parentId": "d-2-main"
     },
     {
       "id": "d-2-g9",
       "panelNo": 2,
-      "catalogRef": "acti9-mcb-3p-c25",
+      "catalogRef": "acti9-mcb-3p-c16",
       "functionClass": "mcb",
       "parentId": "d-2-main"
     },
@@ -597,9 +597,9 @@
       "id": "c-1-g1",
       "panelNo": 1,
       "groupNo": 1,
-      "type": "NYM-J",
+      "type": "NYY-J",
       "cores": 5,
-      "sectionMm2": 16,
+      "sectionMm2": 6,
       "lengthM": 25,
       "from": "Уличный ввод / учёт",
       "to": "ГРЩ в доме"
