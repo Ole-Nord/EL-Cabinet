@@ -6,18 +6,24 @@ import {
   type Uuid,
 } from '../model/types';
 import type { StorageAdapter } from '../storage/StorageAdapter';
-import { activeEntries, allocateProjectNumber } from './numbering';
+import { activeEntries, allocateDraftNumber, allocateProjectNumber } from './numbering';
 
 export class NumberConflictError extends Error {}
 
 export interface ServiceOptions {
   now?: () => Date;
   newId?: () => Uuid;
+  /** Stage 2: once Drive is linked, new projects get a draft number until sync. */
+  useDraftNumbers?: () => Promise<boolean>;
 }
+
+/** Project fields editable from the project card. */
+export type ProjectPatch = Partial<Pick<Project, 'name' | 'address' | 'client'>>;
 
 export class ProjectService {
   private now: () => Date;
   private newId: () => Uuid;
+  private useDraftNumbers: () => Promise<boolean>;
 
   constructor(
     private storage: StorageAdapter,
@@ -25,6 +31,7 @@ export class ProjectService {
   ) {
     this.now = opts.now ?? (() => new Date());
     this.newId = opts.newId ?? (() => crypto.randomUUID());
+    this.useDraftNumbers = opts.useDraftNumbers ?? (async () => false);
   }
 
   async list(): Promise<IndexEntry[]> {
@@ -39,9 +46,10 @@ export class ProjectService {
     const now = this.now();
     const stamp = now.toISOString();
     const id = this.newId();
+    const draft = await this.useDraftNumbers();
 
     const number = await this.storage.updateIndex((index) => {
-      const allocated = allocateProjectNumber(index, now);
+      const allocated = draft ? allocateDraftNumber(index) : allocateProjectNumber(index, now);
       const entry: IndexEntry = { id, number: allocated.number, name: input.name, createdAt: stamp, updatedAt: stamp };
       return {
         index: { ...allocated.index, projects: [...allocated.index.projects, entry] },
@@ -75,6 +83,23 @@ export class ProjectService {
 
   async open(id: Uuid): Promise<Project | undefined> {
     return this.storage.readProject(id);
+  }
+
+  /** Saves edited card fields; bumps updatedAt so sync uploads the change. */
+  async update(id: Uuid, patch: ProjectPatch): Promise<Project | undefined> {
+    const project = await this.storage.readProject(id);
+    if (!project) return undefined;
+    const stamp = this.now().toISOString();
+    const next: Project = { ...project, ...patch, updatedAt: stamp };
+    await this.storage.writeProject(next);
+    await this.storage.updateIndex((index) => ({
+      index: {
+        ...index,
+        projects: index.projects.map((p) => (p.id === id ? { ...p, name: next.name, updatedAt: stamp } : p)),
+      },
+      result: undefined,
+    }));
+    return next;
   }
 
   /** Marks the project deleted in the registry (number stays reserved) and removes its file. */
