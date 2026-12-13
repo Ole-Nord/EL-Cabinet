@@ -1,8 +1,7 @@
 <script lang="ts">
   import { t, tk } from '../../i18n/i18n.svelte';
-  import { findItem } from '../../catalog/catalog';
   import { catalog } from '../../catalog/catalogStore.svelte';
-  import { panelDevices, params } from '../../schema/topology';
+  import { railFill } from '../../schema/rails';
   import type { Editor } from './editor.svelte';
   import { num } from './format';
 
@@ -10,9 +9,7 @@
   const project = $derived(editor.project);
   const errors = $derived(editor.violations.filter((v) => v.level === 'error').length);
   const warnings = $derived(editor.violations.length - errors);
-  const panel = $derived(project.panels.find((p) => p.panelNo === editor.panelNo)!);
-  const enc = $derived(findItem(catalog.items, panel.enclosureRef)?.enclosure);
-  const used = $derived(panelDevices(project, editor.panelNo).reduce((s, d) => s + (params(d, catalog.items).modules ?? 0), 0));
+  const fill = $derived(railFill(project, editor.panelNo, catalog.items));
 
   const waived = $derived(project.groups.filter((g) => g.panelNo === editor.panelNo && g.rcdWaived).map((g) => g.groupNo));
 
@@ -41,8 +38,8 @@
   {#if waived.length > 0}
     <p class="small waived">{t('checks.rcdWaived', { groups: waived.join(', ') })}</p>
   {/if}
-  {#if enc}
-    <p class="small">{t('panel.fill', { used, capacity: enc.rows * enc.modulesPerRow, fill: Math.round((used / (enc.rows * enc.modulesPerRow)) * 100) })}</p>
+  {#if fill.capacity}
+    <p class="small">{t('panel.fill', { used: fill.used, capacity: fill.capacity, fill: Math.round(fill.fill * 100) })}</p>
   {/if}
 
   <details>

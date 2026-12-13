@@ -11,6 +11,7 @@
   import { Editor } from './editor.svelte';
   import GroupsTable from './GroupsTable.svelte';
   import Inspector from './Inspector.svelte';
+  import RailView from './RailView.svelte';
 
   interface Props {
     project: Project;
@@ -25,7 +26,7 @@
   $effect(() => editor.external(project));
   onDestroy(() => void editor.flush());
 
-  type Tab = 'card' | 'diagram' | 'groups' | 'checks';
+  type Tab = 'card' | 'diagram' | 'layout' | 'groups' | 'checks';
   let tab = $state<Tab>(window.innerWidth < 700 ? 'groups' : 'diagram');
   const errors = $derived(editor.violations.filter((v) => v.level === 'error').length);
   const warnings = $derived(editor.violations.length - errors);
@@ -39,6 +40,7 @@
   <nav class="tabs">
     <button class:active={tab === 'card'} onclick={() => (tab = 'card')}>{t('tab.card')}</button>
     <button class:active={tab === 'diagram'} onclick={() => (tab = 'diagram')}>{t('tab.diagram')}</button>
+    <button class:active={tab === 'layout'} onclick={() => (tab = 'layout')}>{t('tab.layout')}</button>
     <button class:active={tab === 'groups'} onclick={() => (tab = 'groups')}>{t('tab.groups')} ({panelGroups(editor.project, editor.panelNo).length})</button>
     <button class:active={tab === 'checks'} onclick={() => (tab = 'checks')}>
       {t('tab.checks')}
@@ -64,6 +66,11 @@
       <Diagram {editor} />
       <Inspector {editor} />
     </div>
+  {:else if tab === 'layout'}
+    <div class="split2">
+      <RailView {editor} />
+      {#if editor.selection}<Inspector {editor} />{/if}
+    </div>
   {:else if tab === 'groups'}
     <GroupsTable {editor} onopen={(n) => (editor.selection = { kind: 'group', groupNo: n })} />
     {#if editor.selection}<Inspector {editor} />{/if}
@@ -81,6 +88,7 @@
   .pill { display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 9px; color: #fff; font-size: .75rem; margin-left: 4px; }
   .err { background: #b3261e; }
   .wrn { background: #9a5b00; }
-  .split3 { display: grid; gap: 10px; }
+  .split3, .split2 { display: grid; gap: 10px; }
+  @media (min-width: 1000px) { .split2 { grid-template-columns: minmax(0, 1fr) 320px; align-items: start; } }
   @media (min-width: 1000px) { .split3 { grid-template-columns: 200px minmax(0, 1fr) 320px; align-items: start; } }
 </style>
