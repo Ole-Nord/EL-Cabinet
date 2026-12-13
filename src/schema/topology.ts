@@ -25,15 +25,32 @@ export function children(project: Project, parentId: Uuid | undefined, panelNo: 
   return project.devices.filter((d) => d.panelNo === panelNo && (d.parentId ?? undefined) === parentId && !(parentId === undefined && d.detached));
 }
 
-/** Ancestors from the nearest up to the root. */
+/** Group in the parent panel whose breaker and cable feed this panel (B7). */
+export function feederGroup(project: Project, panelNo: number): Group | undefined {
+  return project.groups.find((g) => g.feedsPanelNo === panelNo);
+}
+
+/**
+ * Ancestors from the nearest up to the root. Past the panel input the chain
+ * goes on through the feeder breaker in the parent panel (stage 4), so an RCD
+ * in the house main panel protects the groups of the room panels.
+ */
 export function ancestors(project: Project, device: Device): Device[] {
   const out: Device[] = [];
   const seen = new Set<Uuid>([device.id]);
+  let last = device;
   let cur = byId(project, device.parentId);
-  while (cur && !seen.has(cur.id)) {
-    out.push(cur);
-    seen.add(cur.id);
-    cur = byId(project, cur.parentId);
+  for (;;) {
+    while (cur && !seen.has(cur.id)) {
+      out.push(cur);
+      seen.add(cur.id);
+      last = cur;
+      cur = byId(project, cur.parentId);
+    }
+    if (cur || last.detached) break;
+    const feeder = feederGroup(project, last.panelNo);
+    cur = byId(project, feeder?.protectionIds[0]);
+    if (!cur || seen.has(cur.id)) break;
   }
   return out;
 }

@@ -3,6 +3,7 @@ import type { FunctionClass, Project, Uuid } from '../../model/types';
 import { evaluate, type Violation } from '../../rules/evaluate';
 import { addDevice, addGroup, duplicateDevice, insertInSeries, insertIntoLine, IN_SERIES, placeDevice, removeDevice, removeGroup, setParent, type AddKind } from '../../schema/edit';
 import { projectDesignations } from '../../schema/marking';
+import { addPanel, removePanel, setPanelParent, syncFeeders } from '../../schema/panels';
 import { projects } from '../../services';
 import { scheduleSync } from '../../sync/syncController.svelte';
 
@@ -69,6 +70,7 @@ export class Editor {
     const updatedAt = this.project.updatedAt;
     this.project = structuredClone(p);
     this.project.updatedAt = updatedAt;
+    if (!this.project.panels.some((x) => x.panelNo === this.panelNo)) this.panelNo = this.project.panels[0]?.panelNo ?? 1;
     this.present = p;
     this.lastCommit = 0;
     if (this.selection?.kind === 'device' && !this.project.devices.some((d) => d.id === (this.selection as { id: Uuid }).id)) this.selection = null;
@@ -100,7 +102,29 @@ export class Editor {
   }
 
   /** Call after every change of `project`. */
+  /** Switch the open panel (diagram, layout, groups follow it). */
+  openPanel(panelNo: number) {
+    this.panelNo = panelNo;
+    this.selection = null;
+  }
+  addPanel(name: string, parentNo?: number) {
+    const p = addPanel(this.project, catalog.items, name, parentNo);
+    this.changed();
+    this.openPanel(p.panelNo);
+    this.selection = { kind: 'start' };
+  }
+  removePanel(panelNo: number) {
+    if (!removePanel(this.project, panelNo)) return;
+    this.changed();
+    this.openPanel(this.project.panels[0]!.panelNo);
+  }
+  setPanelParent(panelNo: number, parentNo: number | undefined) {
+    if (setPanelParent(this.project, catalog.items, panelNo, parentNo)) this.changed();
+  }
+
   changed() {
+    syncFeeders(this.project);
+    if (!this.project.panels.some((p) => p.panelNo === this.panelNo)) this.panelNo = this.project.panels[0]?.panelNo ?? 1;
     this.commit();
     this.schedule();
   }

@@ -12,6 +12,7 @@
   import GroupsTable from './GroupsTable.svelte';
   import Inspector from './Inspector.svelte';
   import RailView from './RailView.svelte';
+  import PanelBar from './PanelBar.svelte';
 
   interface Props {
     project: Project;
@@ -48,6 +49,7 @@
       {#if warnings}<span class="pill wrn">{warnings}</span>{/if}
     </button>
   </nav>
+  {#if tab !== 'card'}<PanelBar {editor} />{/if}
 
   {#if tab === 'card'}
     <ProjectCard

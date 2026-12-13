@@ -461,7 +461,11 @@
         <rect x={g.x - COL_W / 2 + 4} y={g.y + 6} width={COL_W - 8} height="112" rx="4" class="box" />
         <text x={g.x - COL_W / 2 + 10} y={g.y + 22} class="t-small b">{g.group.groupNo}. {cable ? (editor.designations.get(cable.id) ?? '') : ''}</text>
         <text x={g.x - COL_W / 2 + 10} y={g.y + 36} class="t-small">{clip(g.group.name || t('group.unnamed', { n: g.group.groupNo }), 18)}</text>
-        <text x={g.x - COL_W / 2 + 10} y={g.y + 50} class="t-small">{clip(tk(`purpose.${g.group.purpose}`), 18)}</text>
+        {#if g.group.feedsPanelNo !== undefined}
+          <text x={g.x - COL_W / 2 + 10} y={g.y + 50} class="t-small b feed">{t('diagram.toPanel', { n: g.group.feedsPanelNo })}</text>
+        {:else}
+          <text x={g.x - COL_W / 2 + 10} y={g.y + 50} class="t-small">{clip(tk(`purpose.${g.group.purpose}`), 18)}</text>
+        {/if}
         <text x={g.x - COL_W / 2 + 10} y={g.y + 64} class="t-small">P {g.group.loadKW ?? '—'} кВт · I {i !== undefined ? round1(i) : '—'} А</text>
         <text x={g.x - COL_W / 2 + 10} y={g.y + 78} class="t-small">{project.phases === 3 ? g.group.phase : 'L1'}</text>
         {#if cable}
@@ -516,4 +520,5 @@
   .dev, .grp { cursor: grab; }
   .dragging .dev, .dragging .grp { cursor: grabbing; }
   .error .badge { fill: #b3261e; }
+  .feed { fill: #1f4e79; }
 </style>

@@ -14,7 +14,7 @@ export type IsoDate = string;
 export type EarthingSystem = 'TN-S' | 'TN-C-S' | 'TT';
 export type Phases = 1 | 3;
 export type MarkingProfile = 'gost' | 'iec' | 'custom';
-/** B7 prefix options: none (QF1), panel number (1QF1), IEC style (+ЩР3-QF1). */
+/** B7 prefix options: none (QF1), panel number (1QF1), IEC style (+P3-QF1). */
 export type PrefixScheme = 'none' | 'panelNumber' | 'iec';
 export type Lang = 'ru' | 'en' | 'lv';
 
@@ -118,6 +118,8 @@ export interface Group {
   rcdWaived?: boolean;
   /** Position of the group label on the single-line diagram set by dragging. Empty: under its device. */
   diagram?: DiagramPos;
+  /** Feeder group: this breaker and cable feed another panel (B7 W1-2). Load = that panel's load. */
+  feedsPanelNo?: number;
 }
 
 export type BranchDir = 'right' | 'down';
@@ -178,6 +180,8 @@ export interface CableRatingRow {
 
 export interface ProjectSettings {
   cableTable: CableRatingRow[];
+  /** Codes of the custom marking profile (B7 «Свой»); missing classes fall back to GOST. Latin only (B10). */
+  customCodes?: Partial<Record<FunctionClass, string>>;
 }
 
 export interface LoadPoint {
